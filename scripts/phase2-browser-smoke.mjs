@@ -36,6 +36,16 @@ try {
       assert.ok((await page.goto(new URL(path, base).href))?.ok());
     };
     async function checkLayout(label) {
+      await page.locator("main img").evaluateAll(async (images) => {
+        await Promise.all(
+          images
+            .filter((img) => img.getClientRects().length > 0)
+            .map((img) => {
+              img.loading = "eager";
+              return img.decode();
+            }),
+        );
+      });
       const dimensions = await page.evaluate(() => ({
         scroll: document.documentElement.scrollWidth,
         viewport: document.documentElement.clientWidth,
@@ -72,6 +82,16 @@ try {
     await page.getByRole("status").filter({ hasText: "4 products" }).waitFor();
     await page.getByRole("link", { name: "Ivory Daura Suruwal", exact: true }).waitFor();
     await checkLayout("collection");
+    if (viewport.width < 1024)
+      await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const filterContainer =
+      viewport.width < 1024 ? page.locator("#mobile-filters") : page.locator("main aside");
+    await filterContainer.getByLabel("Category").selectOption("accessories");
+    await page.getByRole("status").filter({ hasText: "1 product" }).waitFor();
+    await filterContainer.getByLabel("Category").selectOption("");
+    if (viewport.width < 1024) await page.getByRole("button", { name: "Close filters" }).click();
+    await page.getByRole("textbox", { name: "Search clothing" }).fill("nonexistent-xyz");
+    await page.getByRole("heading", { name: "No pieces match those filters" }).waitFor();
     await page.getByRole("textbox", { name: "Search clothing" }).fill("Dhaka");
     await page.getByRole("status").filter({ hasText: "1 product" }).waitFor();
     await page.getByRole("link", { name: "Heritage Dhaka Topi", exact: true }).click();
@@ -95,7 +115,7 @@ try {
     await page.getByRole("heading", { name: "चेकआउट" }).waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "ne");
     await page.getByLabel("पूरा नाम").waitFor();
-    await page.getByText("परम्परागत ढाका टोपी", { exact: true }).waitFor();
+    await page.locator("#main-content").getByText("परम्परागत ढाका टोपी", { exact: true }).waitFor();
     await checkLayout("checkout-ne");
     await go("/shop?collection=traditional");
     await page.getByRole("heading", { name: "परम्परागत नेपाली पहिरन" }).waitFor();
@@ -105,6 +125,17 @@ try {
     await page.getByRole("button", { name: "English", exact: true }).click();
     await page.getByRole("heading", { name: "Traditional Nepali Wear" }).waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    if (name === "mobile") {
+      await go("/signup");
+      await page.getByRole("heading", { name: "Create your account" }).waitFor();
+      await checkLayout("registration");
+      await page.getByLabel("Full name").fill("Phase Two Shopper");
+      await page.getByLabel("Email").fill("phase2@example.test");
+      await page.getByLabel("Password", { exact: true }).fill("DemoPass123");
+      await page.getByLabel("Confirm password").fill("DemoPass123");
+      await page.getByRole("button", { name: "Create account", exact: true }).click();
+      await page.waitForURL("**/shop");
+    }
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(remote, []);
     console.log(
