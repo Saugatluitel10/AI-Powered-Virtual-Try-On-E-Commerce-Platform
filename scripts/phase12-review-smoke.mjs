@@ -45,7 +45,7 @@ try {
     await page.getByLabel("Phone").fill("९८००००००००");
     await page.getByLabel("Street address").fill("Demo Street");
     await page.getByLabel("City").fill("Lalitpur");
-    const method = page.getByRole("button", { name: new RegExp("^" + label) });
+    const method = page.locator("button[aria-pressed]").filter({ hasText: new RegExp("^" + label) });
     await method.click();
     if (id === "khalti") {
       await page.getByRole("button", { name: "नेपाली", exact: true }).click();
