@@ -4,6 +4,9 @@ export type GenderType = "mens" | "womens" | "unisex" | "kids";
 export interface ProductListItem {
   id: string;
   name: string;
+  nameNe?: string;
+  descriptionNe?: string;
+  collections?: string[];
   slug: string;
   price: number;
   currency: string;

@@ -7,7 +7,7 @@ import Footer from "@/components/layout/Footer";
 import Providers from "./providers";
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#9d1833",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -26,11 +26,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const messages = await getMessages();
 
@@ -44,7 +40,7 @@ export default async function RootLayout({
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:bg-primary focus:text-on-primary focus:px-4 focus:py-2"
         >
-          Skip to main content
+          {locale === "ne" ? "मुख्य सामग्रीमा जानुहोस्" : "Skip to main content"}
         </a>
         <NextIntlClientProvider messages={messages}>
           <Providers>

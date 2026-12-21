@@ -101,7 +101,7 @@
   position: relative;
 }
 .editorial-underline::after {
-  content: '';
+  content: "";
   position: absolute;
   width: 100%;
   height: 1px;
@@ -123,7 +123,148 @@
   left: 0;
   height: 7px;
   background: #b61f32;
-  clip-path: polygon(0 100%, 7% 100%, 11% 40%, 15% 100%, 24% 100%, 29% 25%, 34% 100%, 46% 100%, 50% 52%, 54% 100%, 66% 100%, 72% 18%, 78% 100%, 88% 100%, 92% 48%, 96% 100%, 100% 100%);
+  clip-path: polygon(
+    0 100%,
+    7% 100%,
+    11% 40%,
+    15% 100%,
+    24% 100%,
+    29% 25%,
+    34% 100%,
+    46% 100%,
+    50% 52%,
+    54% 100%,
+    66% 100%,
+    72% 18%,
+    78% 100%,
+    88% 100%,
+    92% 48%,
+    96% 100%,
+    100% 100%
+  );
   opacity: 0.55;
   pointer-events: none;
+}
+
+/* Prashna storefront: warm paper, Newari brick and carved timber. */
+:root {
+  --clo-ivory: #fbf7ef;
+  --clo-paper: #fffdf7;
+  --clo-charcoal: #24221e;
+  --clo-crimson: #9d1833;
+  --clo-gold: #9b7949;
+  --clo-line: #ded4c5;
+}
+@theme inline {
+  --color-primary: #9d1833;
+  --color-surface: #fbf7ef;
+  --color-on-surface: #24221e;
+  --color-outline-variant: #ded4c5;
+  --color-secondary: #806038;
+  --font-display: Georgia, "Noto Serif Devanagari", serif;
+  --font-body: Arial, "Noto Sans Devanagari", sans-serif;
+}
+body {
+  background: var(--clo-ivory);
+  color: var(--clo-charcoal);
+}
+[lang="ne"] {
+  line-height: 1.6;
+}
+:focus-visible {
+  outline: 2px solid var(--clo-crimson);
+  outline-offset: 4px;
+}
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+.clo-wrap {
+  width: min(100% - 2rem, 1360px);
+  margin-inline: auto;
+}
+.clo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 46px;
+  padding: 0.85rem 1.35rem;
+  background: var(--clo-crimson);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: background 0.2s;
+}
+.clo-btn:hover {
+  background: #761028;
+}
+.clo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.clo-btn-outline {
+  background: transparent;
+  border: 1px solid var(--clo-charcoal);
+  color: var(--clo-charcoal);
+}
+.clo-btn-outline:hover {
+  background: #efe6d9;
+}
+.clo-panel {
+  background: var(--clo-paper);
+  border: 1px solid var(--clo-line);
+}
+.clo-field {
+  min-height: 46px;
+  width: 100%;
+  border: 1px solid var(--clo-line);
+  background: var(--clo-paper);
+  padding: 0.65rem 0.9rem;
+}
+.clo-kicker {
+  color: var(--clo-crimson);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.dhaka-border {
+  background-color: #9d1833;
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 8px, #d8ad69 8px 10px, transparent 10px 18px),
+    repeating-linear-gradient(45deg, transparent 0 8px, #f0d6b2 8px 10px, transparent 10px 18px);
+  height: 7px;
+}
+.clo-skeleton {
+  background: linear-gradient(100deg, #eee5d7 30%, #f8f3ea 50%, #eee5d7 70%);
+  background-size: 250% 100%;
+  animation: clo-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes clo-shimmer {
+  to {
+    background-position-x: -250%;
+  }
+}
+@media (min-width: 640px) {
+  .clo-wrap {
+    width: min(100% - 4rem, 1360px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.clo-panel input:focus,
+.clo-panel select:focus {
+  border-color: var(--clo-crimson);
+}
+#collections {
+  scroll-margin-top: 120px;
 }

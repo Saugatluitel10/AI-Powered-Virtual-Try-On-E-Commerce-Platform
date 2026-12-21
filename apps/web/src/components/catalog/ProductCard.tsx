@@ -1,40 +1,100 @@
 "use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowUpRight, Check, Plus } from "lucide-react";
+import { useState } from "react";
 import type { ProductListItem } from "@/types/product";
-import { formatCurrency } from "@/lib/utils";
 import { useCartStore } from "@/store/cartStore";
-
-export default function ProductCard({ product, reason, priority = false }: { product: ProductListItem; reason?: string; priority?: boolean }) {
-  const addItem = useCartStore((state) => state.addItem);
+import { useCopy, useProductText } from "@/lib/storefront-i18n";
+export default function ProductCard({
+  product,
+  reason,
+  priority = false,
+}: {
+  product: ProductListItem;
+  reason?: string;
+  priority?: boolean;
+}) {
+  const t = useCopy(),
+    p = useProductText(),
+    addItem = useCartStore((s) => s.addItem),
+    [added, setAdded] = useState(false);
   const size = product.sizes[0] ?? "ONE_SIZE";
   return (
-    <article className="group min-w-0 bg-white border border-black/10">
-      <Link href={`/shop/${product.id}`} className="block relative aspect-[4/5] overflow-hidden bg-[#e9ece7]">
+    <article className="group min-w-0">
+      <Link
+        href={"/shop/" + product.id}
+        className="relative block aspect-[3/4] overflow-hidden bg-[#eae1d5]"
+      >
         {product.primaryImageUrl && (
-          <Image src={product.primaryImageUrl} alt={product.name} fill priority={priority} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" sizes="(max-width: 640px) 50vw, 25vw" />
+          <Image
+            src={product.primaryImageUrl}
+            alt={p.name(product)}
+            fill
+            priority={priority}
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            sizes="(max-width: 640px) 50vw, 25vw"
+          />
         )}
-        <span className="absolute left-3 top-3 bg-white/90 px-2 py-1 text-[10px] font-bold uppercase">{product.style}</span>
+        <span className="absolute left-2 top-2 bg-[#fffdf7] px-2 py-1 text-[10px] font-semibold uppercase tracking-wide sm:left-3 sm:top-3">
+          {p.value(product.style)}
+        </span>
       </Link>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase text-neutral-500">{product.brandName}</p>
-            <Link href={`/shop/${product.id}`} className="mt-1 block font-semibold leading-snug hover:underline">{product.name}</Link>
-          </div>
+      <div className="pt-3">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#806038]">
+          {product.brandName}
+        </p>
+        <div className="mt-1 flex items-start justify-between gap-2">
+          <Link
+            href={"/shop/" + product.id}
+            className="min-w-0 font-display text-lg leading-snug hover:text-[#9d1833] sm:text-xl"
+          >
+            {p.name(product)}
+          </Link>
+          <Link
+            href={"/shop/" + product.id}
+            aria-label={t("View " + product.name, p.name(product) + " हेर्नुहोस्")}
+            className="shrink-0 p-1 text-[#9d1833]"
+          >
+            <ArrowUpRight size={19} />
+          </Link>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <p className="font-semibold text-[#9d1833]">{p.price(product.price)}</p>
           <button
             type="button"
-            onClick={() => addItem({ productId: product.id, productName: product.name, productImage: product.primaryImageUrl, brandName: product.brandName, size, quantity: 1, unitPrice: product.price, currency: product.currency })}
-            className="grid h-9 w-9 shrink-0 place-items-center bg-black text-white hover:bg-[#b61f32]"
-            aria-label={`Add ${product.name} to cart`}
-            title="Add to cart"
-          ><Plus className="h-4 w-4" /></button>
+            onClick={() => {
+              addItem({
+                productId: product.id,
+                productName: product.name,
+                productImage: product.primaryImageUrl,
+                brandName: product.brandName,
+                size,
+                quantity: 1,
+                unitPrice: product.price,
+                currency: product.currency,
+              });
+              setAdded(true);
+              setTimeout(() => setAdded(false), 1500);
+            }}
+            className="grid h-10 w-10 shrink-0 place-items-center border border-[#ded4c5] hover:bg-[#ede3d3]"
+            aria-label={t(
+              "Add " + product.name + " to cart (" + size + ")",
+              p.name(product) + " कार्टमा थप्नुहोस् (" + p.value(size) + ")",
+            )}
+            title={t("Quick add · " + size, "छिटो थप्नुहोस् · " + p.value(size))}
+          >
+            {added ? <Check size={17} /> : <Plus size={18} />}
+          </button>
         </div>
-        <p className="mt-2 font-bold">{formatCurrency(product.price)}</p>
-        <p className="mt-1 text-xs capitalize text-neutral-500">{product.gender} · {product.garmentType} · {product.color}</p>
-        {reason && <p className="mt-3 border-t border-black/10 pt-3 text-xs leading-relaxed text-[#8d1827]">{reason}</p>}
+        <span className="sr-only" role="status">
+          {added ? t("Added to cart", "कार्टमा थपियो") : ""}
+        </span>
+        {reason && (
+          <p className="mt-3 border-t border-[#ded4c5] pt-3 text-xs leading-relaxed text-[#9d1833]">
+            {reason}
+          </p>
+        )}
       </div>
     </article>
   );

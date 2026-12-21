@@ -7,6 +7,8 @@ import { getLocalSession } from "@/lib/local-auth";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 
+import { StorefrontSkeleton } from "@/components/ui/storefront";
+
 const PUBLIC_PATHS = new Set(["/login", "/signup", "/privacy"]);
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -16,7 +18,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: { staleTime: 60 * 1000, retry: 1 },
         },
-      })
+      }),
   );
 
   const pathname = usePathname();
@@ -30,7 +32,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user && !PUBLIC_PATHS.has(pathname)) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
     }
   }, [loading, pathname, router, user]);
 
@@ -38,16 +40,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Suspense fallback={null}>
-        {protectedPathPending ? (
-          <div className="grid min-h-screen place-items-center bg-[#f8f7f3]">
-            <p className="font-display text-2xl font-bold">
-              prashna<span className="text-[#b61f32]">.clo</span>
-            </p>
-          </div>
-        ) : (
-          children
-        )}
+      <Suspense fallback={<StorefrontSkeleton />}>
+        {protectedPathPending ? <StorefrontSkeleton /> : children}
       </Suspense>
     </QueryClientProvider>
   );

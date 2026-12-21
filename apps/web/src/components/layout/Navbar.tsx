@@ -1,42 +1,179 @@
 "use client";
-
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Menu, ShoppingBag, User, X } from "lucide-react";
+import { LogOut, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 import { useAuth } from "@/hooks/useAuth";
 import CartDrawer from "@/components/cart/CartDrawer";
-
-const links = [{ href: "/shop", label: "Shop" }, { href: "/stylist", label: "Style Match" }];
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useCopy } from "@/lib/storefront-i18n";
+import { COLLECTIONS } from "@/data/collections";
 
 export default function Navbar() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const user = useAuthStore((state) => state.user);
-  const count = useCartStore((state) => state.getItemCount());
-  const visibleCount = mounted ? count : 0;
+  const t = useCopy(),
+    pathname = usePathname(),
+    router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false),
+    [cartOpen, setCartOpen] = useState(false),
+    [mounted, setMounted] = useState(false);
+  const user = useAuthStore((s) => s.user),
+    count = useCartStore((s) => s.getItemCount());
   const { signOut } = useAuth();
+  const visibleCount = mounted ? count : 0;
   useEffect(() => setMounted(true), []);
-  return <>
-    <header className="nepal-nav sticky top-0 z-40 border-b border-black/10 bg-[#f8f7f3]/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 sm:px-8">
-        <Link href="/" className="font-display text-2xl font-bold" aria-label="prashna.clo home">prashna<span className="text-[#b61f32]">.clo</span></Link>
-        <nav className="hidden items-center gap-8 md:flex">
-          {links.map((link) => <Link key={link.href} href={link.href} className={`text-xs font-bold uppercase ${pathname.startsWith(link.href) ? "text-[#b61f32]" : "hover:text-[#b61f32]"}`}>{link.label}</Link>)}
-        </nav>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setCartOpen(true)} className="relative grid h-10 w-10 place-items-center" aria-label={`Cart with ${visibleCount} items`}><ShoppingBag className="h-5 w-5" />{visibleCount > 0 && <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-[#b61f32] px-1 text-[10px] text-white">{visibleCount}</span>}</button>
-          {user ? <><Link href="/orders" className="hidden text-xs font-bold sm:block">Hi, {user.name.split(" ")[0]}</Link><button onClick={async () => { await signOut(); router.push("/login"); }} className="grid h-10 w-10 place-items-center" title="Log out"><LogOut className="h-5 w-5" /></button></> : <Link href="/login" className="grid h-10 w-10 place-items-center" title="Sign in"><User className="h-5 w-5" /></Link>}
-          <button className="grid h-10 w-10 place-items-center md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X /> : <Menu />}</button>
+  const links = [
+    { href: "/shop", label: t("Shop", "किनमेल") },
+    { href: "/#collections", label: t("Collections", "संग्रहहरू") },
+    { href: "/stylist", label: t("Style Match", "स्टाइल म्याच") },
+  ];
+  return (
+    <>
+      <header className="sticky top-0 z-40 border-b border-[#ded4c5] bg-[#fbf7ef]/98">
+        <div className="bg-[#9d1833] py-1.5 text-center text-[11px] text-white">
+          {t(
+            "Nepali fashion · Prices in NPR · Demo store",
+            "नेपाली फेसन · नेपाली रुपैयाँमा मूल्य · डेमो पसल",
+          )}
         </div>
-      </div>
-      {menuOpen && <nav className="border-t border-black/10 px-4 py-3 md:hidden">{links.map((link) => <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className="block py-3 text-sm font-bold uppercase">{link.label}</Link>)}</nav>}
-    </header>
-    <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
-  </>;
+        <div className="clo-wrap flex h-[76px] items-center justify-between gap-1 sm:gap-5">
+          <Link
+            href="/"
+            className="shrink-0 font-display text-[27px] font-bold tracking-[-.06em] sm:text-[34px]"
+            aria-label="prashna.clo home"
+          >
+            prashna<span className="text-[#9d1833]">.clo</span>
+          </Link>
+          <nav
+            aria-label={t("Main navigation", "मुख्य नेभिगेसन")}
+            className="hidden items-center gap-9 lg:flex"
+          >
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={pathname === l.href ? "page" : undefined}
+                className={
+                  "text-sm font-semibold hover:text-[#9d1833] " +
+                  (pathname === l.href ? "text-[#9d1833]" : "")
+                }
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex items-center gap-0.5 sm:gap-2">
+            <LanguageSwitcher />
+            <Link
+              href="/shop#search"
+              aria-label={t("Search clothing", "लुगा खोज्नुहोस्")}
+              className="hidden h-10 w-10 place-items-center sm:grid"
+            >
+              <Search size={20} />
+            </Link>
+            <button
+              onClick={() => setCartOpen(true)}
+              className="relative grid h-11 w-10 place-items-center"
+              aria-label={t(
+                "Cart with " + visibleCount + " items",
+                visibleCount + " सामान भएको कार्ट",
+              )}
+            >
+              <ShoppingBag size={21} />
+              {visibleCount > 0 && (
+                <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-[#9d1833] px-1 text-[10px] text-white">
+                  {visibleCount}
+                </span>
+              )}
+            </button>
+            {user ? (
+              <>
+                <Link
+                  href="/orders"
+                  aria-label={t("Your orders", "तपाईंका अर्डर")}
+                  className="hidden h-10 w-10 place-items-center sm:grid"
+                >
+                  <User size={20} />
+                </Link>
+                <button
+                  onClick={async () => {
+                    await signOut();
+                    router.push("/login");
+                  }}
+                  aria-label={t("Log out", "लग आउट")}
+                  className="hidden h-10 w-10 place-items-center lg:grid"
+                >
+                  <LogOut size={19} />
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                aria-label={t("Sign in", "लग इन")}
+                className="grid h-10 w-10 place-items-center"
+              >
+                <User size={20} />
+              </Link>
+            )}
+            <button
+              className="grid h-11 w-10 place-items-center lg:hidden"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label={t("Toggle menu", "मेनु खोल्नुहोस्")}
+            >
+              {menuOpen ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+        <div className="dhaka-border" />
+        {menuOpen && (
+          <nav
+            id="mobile-navigation"
+            className="clo-wrap max-h-[70vh] overflow-auto py-4 lg:hidden"
+          >
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={() => setMenuOpen(false)}
+                className="block border-b border-[#ded4c5] py-3 font-medium"
+              >
+                {l.label}
+              </Link>
+            ))}
+            {COLLECTIONS.map((c) => (
+              <Link
+                key={c.id}
+                href={"/shop?collection=" + c.id}
+                onClick={() => setMenuOpen(false)}
+                className="block py-2 text-sm"
+              >
+                {t(c.name, c.nameNe)}
+              </Link>
+            ))}
+            {user && (
+              <>
+                <Link href="/orders" onClick={() => setMenuOpen(false)} className="block py-3">
+                  {t("Your orders", "तपाईंका अर्डर")}
+                </Link>
+                <button
+                  onClick={async () => {
+                    await signOut();
+                    setMenuOpen(false);
+                    router.push("/login");
+                  }}
+                  className="block py-3 text-[#9d1833]"
+                >
+                  {t("Log out", "लग आउट")}
+                </button>
+              </>
+            )}
+          </nav>
+        )}
+      </header>
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+    </>
+  );
 }
