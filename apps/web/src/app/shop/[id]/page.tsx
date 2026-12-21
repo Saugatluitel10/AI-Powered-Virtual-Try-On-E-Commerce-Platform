@@ -1,34 +1,167 @@
 "use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Check, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { DEMO_PRODUCTS } from "@/data/demo-products";
-import { formatCurrency } from "@/lib/utils";
+import { COLLECTIONS } from "@/data/collections";
 import { useCartStore } from "@/store/cartStore";
 import ProductCard from "@/components/catalog/ProductCard";
-
+import { EmptyState } from "@/components/ui/storefront";
+import { useCopy, useProductText } from "@/lib/storefront-i18n";
 export default function ProductPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id: string }>(),
+    t = useCopy(),
+    p = useProductText();
   const product = DEMO_PRODUCTS.find((item) => item.id === id || item.slug === id);
-  const [size, setSize] = useState("");
-  const [added, setAdded] = useState(false);
-  const addItem = useCartStore((state) => state.addItem);
-  if (!product) return <div className="mx-auto max-w-xl px-6 py-24 text-center"><h1 className="font-display text-4xl">Product not found</h1><p className="mt-3 text-neutral-500">This piece is not in the local catalogue.</p><Link href="/shop" className="mt-6 inline-block bg-black px-5 py-3 text-sm text-white">Back to shop</Link></div>;
-  const related = DEMO_PRODUCTS.filter((item) => item.id !== product.id && item.garmentType === product.garmentType).slice(0, 3);
-  const selectedSize = size || (product.sizes.length === 1 ? product.sizes[0] : "");
-  return <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-8">
-    <Link href="/shop" className="mb-6 inline-flex items-center gap-2 text-sm"><ArrowLeft className="h-4 w-4" /> Back to shop</Link>
-    <div className="grid gap-10 md:grid-cols-2">
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#e9ece7]">{product.primaryImageUrl && <Image src={product.primaryImageUrl} alt={product.name} fill priority className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" />}</div>
-      <section className="md:py-8"><p className="text-xs font-bold uppercase text-[#b61f32]">{product.brandName}</p><h1 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">{product.name}</h1><p className="mt-4 text-2xl font-bold">{formatCurrency(product.price)}</p><p className="mt-6 leading-relaxed text-neutral-600">{product.description}</p>
-        <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-black/10 py-5 text-sm"><div><dt className="text-neutral-500">Category</dt><dd className="mt-1 capitalize font-semibold">{product.garmentType}</dd></div><div><dt className="text-neutral-500">Style</dt><dd className="mt-1 capitalize font-semibold">{product.style}</dd></div><div><dt className="text-neutral-500">Gender</dt><dd className="mt-1 capitalize font-semibold">{product.gender}</dd></div><div><dt className="text-neutral-500">Color</dt><dd className="mt-1 capitalize font-semibold">{product.colors.join(", ")}</dd></div></dl>
-        <div className="mt-6"><p className="text-xs font-bold uppercase">Select size</p><div className="mt-3 flex flex-wrap gap-2">{product.sizes.map((item) => <button key={item} onClick={() => setSize(item)} className={`min-w-12 border px-3 py-2 text-sm ${selectedSize === item ? "border-black bg-black text-white" : "border-black/30 bg-white"}`}>{item === "ONE_SIZE" ? "One size" : item}</button>)}</div></div>
-        <button disabled={!selectedSize} onClick={() => { addItem({ productId: product.id, productName: product.name, productImage: product.primaryImageUrl, brandName: product.brandName, size: selectedSize, quantity: 1, unitPrice: product.price, currency: product.currency }); setAdded(true); setTimeout(() => setAdded(false), 1800); }} className="mt-7 flex w-full items-center justify-center gap-2 bg-[#b61f32] px-6 py-4 text-sm font-bold uppercase text-white disabled:cursor-not-allowed disabled:opacity-40">{added ? <><Check className="h-5 w-5" /> Added to cart</> : <><ShoppingBag className="h-5 w-5" /> {selectedSize ? "Add to cart" : "Choose a size"}</>}</button>
+  const [size, setSize] = useState(""),
+    [added, setAdded] = useState(false);
+  const addItem = useCartStore((s) => s.addItem);
+  if (!product)
+    return (
+      <div className="clo-wrap py-16">
+        <EmptyState
+          title={t("Product not found", "उत्पादन भेटिएन")}
+          action={t("Back to shop", "किनमेलमा फर्कनुहोस्")}
+          href="/shop"
+        />
+      </div>
+    );
+  const selectedSize = product.sizes.includes(size)
+    ? size
+    : product.sizes.length === 1
+      ? product.sizes[0]
+      : "";
+  const related = DEMO_PRODUCTS.filter(
+    (item) => item.id !== product.id && item.garmentType === product.garmentType,
+  ).slice(0, 4);
+  return (
+    <div className="clo-wrap py-8 sm:py-12">
+      <Link href="/shop" className="mb-6 inline-flex items-center gap-2 text-sm text-[#806038]">
+        <ArrowLeft size={16} />
+        {t("Back to shop", "किनमेलमा फर्कनुहोस्")}
+      </Link>
+      <div className="grid gap-8 lg:grid-cols-[1fr_.8fr] lg:gap-20">
+        <div className="relative aspect-[4/5] max-h-[760px] overflow-hidden bg-[#eae1d5]">
+          {product.primaryImageUrl && (
+            <Image
+              src={product.primaryImageUrl}
+              alt={p.name(product)}
+              fill
+              priority
+              className="object-cover"
+              sizes="(max-width: 1024px) 100vw, 55vw"
+            />
+          )}
+        </div>
+        <section className="lg:py-8">
+          <p className="clo-kicker">{product.brandName}</p>
+          <h1 className="mt-4 font-display text-4xl leading-tight sm:text-5xl">
+            {p.name(product)}
+          </h1>
+          <p className="mt-4 text-2xl font-semibold text-[#9d1833]">{p.price(product.price)}</p>
+          <p className="mt-6 leading-relaxed text-neutral-700">{p.description(product)}</p>
+          <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-[#ded4c5] py-5 text-sm">
+            {[
+              { label: t("Category", "श्रेणी"), value: product.garmentType },
+              { label: t("Style", "शैली"), value: product.style },
+              { label: t("Gender", "लिङ्ग"), value: product.gender },
+              { label: t("Colour", "रङ"), value: product.color },
+            ].map((i) => (
+              <div key={i.label}>
+                <dt className="text-neutral-600">{i.label}</dt>
+                <dd className="mt-1 font-semibold capitalize">{p.value(i.value ?? "")}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-7">
+            <p className="text-sm font-semibold">{t("Select size", "साइज छान्नुहोस्")}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {product.sizes.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setSize(s)}
+                  aria-pressed={selectedSize === s}
+                  className={
+                    "min-h-12 min-w-12 border px-4 py-2 text-sm " +
+                    (selectedSize === s
+                      ? "border-[#9d1833] bg-[#9d1833] text-white"
+                      : "border-[#ded4c5] bg-[#fffdf7]")
+                  }
+                >
+                  {p.value(s)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            disabled={!selectedSize}
+            onClick={() => {
+              addItem({
+                productId: product.id,
+                productName: product.name,
+                productImage: product.primaryImageUrl,
+                brandName: product.brandName,
+                size: selectedSize,
+                quantity: 1,
+                unitPrice: product.price,
+                currency: product.currency,
+              });
+              setAdded(true);
+              setTimeout(() => setAdded(false), 1800);
+            }}
+            className="clo-btn mt-7 w-full"
+          >
+            {added ? (
+              <>
+                <Check size={19} />
+                {t("Added to cart", "कार्टमा थपियो")}
+              </>
+            ) : (
+              <>
+                <ShoppingBag size={19} />
+                {selectedSize
+                  ? t("Add to cart", "कार्टमा थप्नुहोस्")
+                  : t("Choose a size", "साइज छान्नुहोस्")}
+              </>
+            )}
+          </button>
+          <p role="status" className="sr-only">
+            {added ? t("Added to cart", "कार्टमा थपियो") : ""}
+          </p>
+          <Link href="/checkout" className="clo-btn clo-btn-outline mt-3 w-full">
+            {t("Go to checkout", "चेकआउटमा जानुहोस्")}
+          </Link>
+          <p className="mt-4 text-xs text-neutral-600">
+            {t(
+              "Demo store · No real payment or fulfilment.",
+              "डेमो पसल · वास्तविक भुक्तानी वा डेलिभरी छैन।",
+            )}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {COLLECTIONS.filter((c) => product.collections?.includes(c.id)).map((c) => (
+              <Link
+                key={c.id}
+                href={"/shop?collection=" + c.id}
+                className="border border-[#ded4c5] px-3 py-2 text-xs text-[#806038]"
+              >
+                {t(c.name, c.nameNe)}
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section className="mt-16 border-t border-[#ded4c5] pt-9">
+        <h2 className="mb-6 font-display text-3xl sm:text-4xl">
+          {t("You may also like", "तपाईंलाई मन पर्न सक्छ")}
+        </h2>
+        <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+          {related.map((item) => (
+            <ProductCard key={item.id} product={item} />
+          ))}
+        </div>
       </section>
     </div>
-    <section className="mt-20"><h2 className="font-display text-3xl">You may also like</h2><div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3">{related.map((item) => <ProductCard key={item.id} product={item} />)}</div></section>
-  </div>;
+  );
 }

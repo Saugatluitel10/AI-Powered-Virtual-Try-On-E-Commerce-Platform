@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { COLLECTIONS } from "@/data/collections";
 import { DEMO_PRODUCTS } from "@/data/demo-products";
 import { filterAndSortProducts, type CatalogFilters } from "@/lib/catalog";
 
@@ -16,9 +17,9 @@ const DEFAULT_FILTERS: CatalogFilters = {
 };
 
 describe("local catalogue", () => {
-  test("contains 30 complete products with unique IDs and bundled images", () => {
-    assert.equal(DEMO_PRODUCTS.length, 30);
-    assert.equal(new Set(DEMO_PRODUCTS.map((product) => product.id)).size, 30);
+  test("contains 34 complete products with unique IDs and bundled images", () => {
+    assert.equal(DEMO_PRODUCTS.length, 34);
+    assert.equal(new Set(DEMO_PRODUCTS.map((product) => product.id)).size, 34);
 
     for (const product of DEMO_PRODUCTS) {
       assert.ok(product.name.length > 3);
@@ -47,7 +48,11 @@ describe("local catalogue", () => {
   });
 
   test("women filter never returns men's or unisex products", () => {
-    const results = filterAndSortProducts(DEMO_PRODUCTS, { ...DEFAULT_FILTERS, gender: "womens" }, "featured");
+    const results = filterAndSortProducts(
+      DEMO_PRODUCTS,
+      { ...DEFAULT_FILTERS, gender: "womens" },
+      "featured",
+    );
     assert.ok(results.length > 0);
     assert.ok(results.every((product) => product.gender === "womens"));
   });
@@ -76,9 +81,15 @@ describe("local catalogue", () => {
   });
 
   test("search includes product metadata and impossible combinations return no results", () => {
-    const searchResults = filterAndSortProducts(DEMO_PRODUCTS, { ...DEFAULT_FILTERS, query: "tailors" }, "featured");
+    const searchResults = filterAndSortProducts(
+      DEMO_PRODUCTS,
+      { ...DEFAULT_FILTERS, query: "tailors" },
+      "featured",
+    );
     assert.ok(searchResults.length > 0);
-    assert.ok(searchResults.every((product) => product.brandName?.toLocaleLowerCase().includes("tailors")));
+    assert.ok(
+      searchResults.every((product) => product.brandName?.toLocaleLowerCase().includes("tailors")),
+    );
 
     const none = filterAndSortProducts(
       DEMO_PRODUCTS,
@@ -94,12 +105,51 @@ describe("local catalogue", () => {
     const descending = filterAndSortProducts(DEMO_PRODUCTS, DEFAULT_FILTERS, "price-desc");
     const alphabetical = filterAndSortProducts(DEMO_PRODUCTS, DEFAULT_FILTERS, "name-asc");
 
-    assert.ok(ascending.every((product, index) => index === 0 || ascending[index - 1].price <= product.price));
-    assert.ok(descending.every((product, index) => index === 0 || descending[index - 1].price >= product.price));
+    assert.ok(
+      ascending.every(
+        (product, index) => index === 0 || ascending[index - 1].price <= product.price,
+      ),
+    );
+    assert.ok(
+      descending.every(
+        (product, index) => index === 0 || descending[index - 1].price >= product.price,
+      ),
+    );
     assert.deepEqual(
       alphabetical.map((product) => product.name),
-      [...alphabetical.map((product) => product.name)].sort((left, right) => left.localeCompare(right)),
+      [...alphabetical.map((product) => product.name)].sort((left, right) =>
+        left.localeCompare(right),
+      ),
     );
-    assert.deepEqual(DEMO_PRODUCTS.map((product) => product.id), originalOrder);
+    assert.deepEqual(
+      DEMO_PRODUCTS.map((product) => product.id),
+      originalOrder,
+    );
   });
+});
+
+test("all five collections filter actual products and traditional inventory is searchable in Nepali", () => {
+  for (const collection of COLLECTIONS) {
+    const items = filterAndSortProducts(
+      DEMO_PRODUCTS,
+      { ...DEFAULT_FILTERS, collection: collection.id },
+      "featured",
+    );
+    assert.ok(items.length > 0);
+    assert.ok(items.every((p) => p.collections?.includes(collection.id)));
+  }
+  const traditional = filterAndSortProducts(
+    DEMO_PRODUCTS,
+    { ...DEFAULT_FILTERS, collection: "traditional" },
+    "featured",
+  );
+  assert.equal(traditional.length, 4);
+  assert.ok(traditional.some((p) => p.id === "demo-33" && p.garmentType === "accessories"));
+  for (const p of DEMO_PRODUCTS) assert.ok(p.nameNe && p.descriptionNe);
+  const nepali = filterAndSortProducts(
+    DEMO_PRODUCTS,
+    { ...DEFAULT_FILTERS, query: "दौरा सुरुवाल" },
+    "featured",
+  );
+  assert.equal(nepali[0]?.id, "demo-32");
 });

@@ -59,7 +59,7 @@ fictional data; signing out does not remove stored data.
 
 ### Core features
 
-- 30 bundled products with filters, search, sorting, product detail and NPR pricing.
+- 34 bundled products with filters, search, sorting, product detail and NPR pricing.
 - Persistent shopping cart, local checkout and order history.
 - Clearly labelled simulated Fonepay, eSewa, Khalti, card and Cash on Delivery.
 - Camera capture and JPEG, PNG, WebP upload in Style Match.
@@ -69,6 +69,10 @@ fictional data; signing out does not remove stored data.
 No real transaction is processed. Demo card values are not persisted or sent.
 The Style Match feature is deterministic image analysis and matching, not a
 generative AI model or a virtual garment fitting system.
+
+## Phase 2 storefront
+
+The storefront features five Nepali collections, 34 demo products, original locally bundled editorial imagery, responsive shopping pages, and English/Nepali language switching. See [design and image provenance](docs/phase-2-design.md).
 
 ## Phase 1 Pose Lab (optional)
 
