@@ -106,7 +106,7 @@ try {
       mimeType: "text/plain",
       buffer: Buffer.from("not an image"),
     });
-  await page.getByRole("alert").waitFor();
+  await page.getByRole("alert").filter({ hasText: "Choose a JPG, PNG, or WebP image." }).waitFor();
   await page.locator("input[type=file]").setInputFiles(process.env.POSE_FIXTURE);
   await page.getByAltText("Selected for style analysis").waitFor();
   await page.getByLabel("Catalogue section").selectOption("mens");
