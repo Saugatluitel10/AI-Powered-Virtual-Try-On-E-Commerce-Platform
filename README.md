@@ -9,7 +9,8 @@ storage, and online payments are simulations.
 
 - Node.js **24.11.1** (see `.node-version`; Node 24.x >= 24.11.1).
 - pnpm **11.9.0** (pinned in `package.json`).
-- Current Chrome, Edge, Firefox or Safari.
+- Current Chrome or Chromium-based Edge recommended. Automated browser acceptance
+  uses Chromium; Firefox and Safari have not been independently verified.
 - Around 2 GB free disk space for dependencies.
 - Internet access only for the initial dependency install and optional MediaPipe
   asset setup. No service subscription, API key, database, or GPU is required.
@@ -66,13 +67,17 @@ fictional data; signing out does not remove stored data.
 - Local image colour analysis and explainable catalogue matching.
 - Responsive desktop, tablet and mobile experience.
 
-No real transaction is processed. Demo card values are not persisted or sent.
+No real transaction or delivery is processed. For the card option, use a
+fictional name, **4242 4242 4242 4242**, expiry **12/30** and CVV **123**.
+Never enter real card details. Demo card values are not persisted or sent.
 The Style Match feature is deterministic image analysis and matching, not a
 generative AI model or a virtual garment fitting system.
 
 ## Phase 2 storefront
 
-The storefront features five Nepali collections, 34 demo products, original locally bundled editorial imagery, responsive shopping pages, and English/Nepali language switching. See [design and image provenance](docs/phase-2-design.md).
+The storefront features five Nepali collections, 34 demo products, original locally bundled editorial imagery, responsive shopping pages, and English/Nepali language switching. See [design and image provenance](docs/phase-2-design.md). Multi-size items
+require explicit size selection before adding to the cart. Language switching
+is designed to preserve active form values and preferences.
 
 ## Phase 1 Pose Lab (optional)
 
@@ -139,8 +144,13 @@ python -m compileall -q app src scripts
 ```
 
 CI runs these checks without production credentials; no cloud deployment is
-triggered. Actual pose inference is a separate manual acceptance check because
-the optional model/runtime are not installed by the regular dependency command.
+triggered. It also downloads the optional pinned assets and runs actual MediaPipe
+inference and responsive Chromium shopping acceptance. The Phase 1–2 review
+adds regression coverage for the remaining simulated payment options, checkout
+language-switch state, size selection and Style Match upload/camera capture.
+See the [review and demo checklist](docs/phase-1-2-review.md) and
+[GitHub Actions](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions)
+for results on the current revision.
 
 ## Accessing the demo on another device
 
@@ -164,6 +174,24 @@ If port 3000 is already used, run:
 ```bash
 pnpm --filter frontend exec next dev --port 3001
 ```
+
+## Project roadmap
+
+| Phase | Scope |
+|---|---|
+| 1 — Stabilisation | Reproducible tooling, CI, architecture, actual local MediaPipe Pose Lab proof of concept |
+| 2 — Nepali storefront | Bilingual responsive catalogue, shopping views and original local imagery |
+| 3 — Local persistence | SQLite, seeded catalogue, server-side authentication and account-specific data |
+| 4 — Virtual try-on | Integrate browser MediaPipe and garment placement; validate realistic limitations |
+| 5 — Recommendations | Refine transparent local style matching and sizing guidance |
+| 6 — Shopping completion | Persistent orders, wishlist and simulated payment workflow |
+| 7 — Local administration | Catalogue, inventory, order and user management |
+| 8 — Final demo | End-to-end acceptance, evaluation, project documentation and presentation |
+
+Phase 1 and Phase 2 have been merged. The review is a pre-Phase-3 quality gate;
+future phases are planned, not implemented features. The final demonstration
+must distinguish garment overlay from photorealistic try-on, and simulated
+payments from real payment integrations.
 
 ## Architecture / future phases
 

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getCurrentOrder, paymentLabel, type LocalOrder } from "@/lib/local-orders";
-import { formatDate } from "@/lib/utils";
 import { useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
 
 export default function ConfirmationPage() {
@@ -46,7 +45,7 @@ export default function ConfirmationPage() {
           {t("Thank you for your order.", "तपाईंको अर्डरको लागि धन्यवाद।")}
         </h1>
         <p className="mt-3 text-neutral-500">
-          {order.id} · {formatDate(order.createdAt)}
+          {order.id} · {p.date(order.createdAt)}
         </p>
       </div>
       <div className="clo-panel mt-10 p-5 sm:p-8">

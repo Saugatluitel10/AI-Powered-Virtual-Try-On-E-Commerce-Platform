@@ -24,6 +24,7 @@ export default function StylistPage() {
   const t = useCopy(),
     p = useProductText();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const operationRef = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
@@ -43,6 +44,8 @@ export default function StylistPage() {
   );
 
   function closeCamera() {
+    operationRef.current += 1;
+    setAnalyzing(false);
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
@@ -51,7 +54,13 @@ export default function StylistPage() {
     setVideoReady(false);
   }
 
-  useEffect(() => () => streamRef.current?.getTracks().forEach((track) => track.stop()), []);
+  useEffect(
+    () => () => {
+      operationRef.current += 1;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    },
+    [],
+  );
 
   useEffect(() => {
     const video = videoRef.current;
@@ -87,7 +96,13 @@ export default function StylistPage() {
         await video.play();
         markPreviewReady();
       } catch {
+        if (!active) return;
         window.clearTimeout(previewTimeout);
+        stream.getTracks().forEach((track) => track.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        video.srcObject = null;
+        setCameraOpen(false);
+        setVideoReady(false);
         setError("The camera preview could not start. Try closing and reopening it.");
       }
     };
@@ -108,6 +123,7 @@ export default function StylistPage() {
 
   async function openCamera() {
     closeCamera();
+    const operation = operationRef.current;
     setImage("");
     setSourceName("");
     setError("");
@@ -125,10 +141,15 @@ export default function StylistPage() {
         video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } },
         audio: false,
       });
+      if (operation !== operationRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       setCameraOpen(true);
       setCameraLoading(false);
     } catch (reason) {
+      if (operation !== operationRef.current) return;
       const denied = reason instanceof DOMException && reason.name === "NotAllowedError";
       const timedOut =
         reason instanceof Error && reason.message === "Camera permission request timed out.";
@@ -176,30 +197,37 @@ export default function StylistPage() {
     }
 
     closeCamera();
+    const operation = operationRef.current;
+    setImage("");
     const reader = new FileReader();
     reader.onload = () => {
+      if (operation !== operationRef.current) return;
       setImage(String(reader.result));
       setSourceName(file.name);
       setAnalysis(null);
       setError("");
     };
-    reader.onerror = () => setError("The image could not be read.");
+    reader.onerror = () => {
+      if (operation === operationRef.current) setError("The image could not be read.");
+    };
     reader.readAsDataURL(file);
     event.target.value = "";
   }
 
   async function analyze() {
     if (!image) return;
+    const operation = ++operationRef.current;
     setAnalyzing(true);
     setError("");
     try {
       const result = await analyzeImage(image, occasion, sourceName);
       await new Promise((resolve) => setTimeout(resolve, 500));
-      setAnalysis(result);
+      if (operation === operationRef.current) setAnalysis(result);
     } catch {
-      setError("This image could not be analyzed. Try a different photo.");
+      if (operation === operationRef.current)
+        setError("This image could not be analyzed. Try a different photo.");
     } finally {
-      setAnalyzing(false);
+      if (operation === operationRef.current) setAnalyzing(false);
     }
   }
 
@@ -308,6 +336,7 @@ export default function StylistPage() {
               <div className="mt-3 flex gap-3">
                 <button
                   onClick={() => {
+                    closeCamera();
                     setImage("");
                     setSourceName("");
                     setAnalysis(null);
@@ -373,7 +402,7 @@ export default function StylistPage() {
               <dl className="mt-3 space-y-2 text-sm">
                 <Result label={t("Dominant colour", "मुख्य रङ")} value={p.value(analysis.color)} />
                 <Result label={t("Overall tone", "समग्र टोन")} value={p.value(analysis.tone)} />
-                <Result label={t("Selected occasion", "छानिएको अवसर")} value={occasion} />
+                <Result label={t("Selected occasion", "छानिएको अवसर")} value={p.value(occasion)} />
                 <Result
                   label={t("Suggested section", "सुझाइएको खण्ड")}
                   value={p.value(analysis.suggestedSection)}

@@ -12,6 +12,8 @@ Ivory Daura Suruwal, Heritage Dhaka Topi and Golden Wedding Kurta. Collections
 are linked to actual catalogue entries and can combine with existing filters.
 
 English and Nepali are selectable in the header, persisted by locale cookie.
+The review replaces a full browser reload with a Next.js refresh to retain
+local form state. Multi-size product cards direct shoppers to size selection.
 Product names, descriptions, main shopping controls, authentication, checkout
 and order pages have bilingual copy. Brand names and payment provider names
 remain unchanged. Nepali copy is student-demo content and should be proofread
@@ -33,3 +35,12 @@ this academic project. Images depict fictional models/stock and are not
 evidence of real suppliers or garments. The source contact sheets were split
 into individual JPEGs and optimized locally. Previous images remain available
 in Git history; no licence claim is made about those previous images.
+
+### Verification
+
+The merged Phase 2 baseline passed Chromium acceptance at 1440×1000,
+768×1024 and 390×844; the script checks page overflow, image decoding,
+collection navigation, filters, search, cart, checkout, locale and registration.
+The [25 screenshot artifact](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions/runs/50782773701/artifacts/17430380439)
+is available for independent visual review. Automated layout checks do not
+replace a human visual review or Nepali copy proofreading.

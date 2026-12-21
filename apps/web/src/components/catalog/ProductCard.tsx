@@ -61,31 +61,44 @@ export default function ProductCard({
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
           <p className="font-semibold text-[#9d1833]">{p.price(product.price)}</p>
-          <button
-            type="button"
-            onClick={() => {
-              addItem({
-                productId: product.id,
-                productName: product.name,
-                productImage: product.primaryImageUrl,
-                brandName: product.brandName,
-                size,
-                quantity: 1,
-                unitPrice: product.price,
-                currency: product.currency,
-              });
-              setAdded(true);
-              setTimeout(() => setAdded(false), 1500);
-            }}
-            className="grid h-10 w-10 shrink-0 place-items-center border border-[#ded4c5] hover:bg-[#ede3d3]"
-            aria-label={t(
-              "Add " + product.name + " to cart (" + size + ")",
-              p.name(product) + " कार्टमा थप्नुहोस् (" + p.value(size) + ")",
-            )}
-            title={t("Quick add · " + size, "छिटो थप्नुहोस् · " + p.value(size))}
-          >
-            {added ? <Check size={17} /> : <Plus size={18} />}
-          </button>
+          {product.sizes.length > 1 ? (
+            <Link
+              href={"/shop/" + product.id}
+              className="border border-[#ded4c5] px-2 py-2 text-xs font-semibold hover:bg-[#ede3d3]"
+              aria-label={t(
+                "Choose size for " + product.name,
+                p.name(product) + " को साइज छान्नुहोस्",
+              )}
+            >
+              {t("Choose size", "साइज छान्नुहोस्")}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                addItem({
+                  productId: product.id,
+                  productName: product.name,
+                  productImage: product.primaryImageUrl,
+                  brandName: product.brandName,
+                  size,
+                  quantity: 1,
+                  unitPrice: product.price,
+                  currency: product.currency,
+                });
+                setAdded(true);
+                setTimeout(() => setAdded(false), 1500);
+              }}
+              className="grid h-10 w-10 shrink-0 place-items-center border border-[#ded4c5] hover:bg-[#ede3d3]"
+              aria-label={t(
+                "Add " + product.name + " to cart (" + size + ")",
+                p.name(product) + " कार्टमा थप्नुहोस् (" + p.value(size) + ")",
+              )}
+              title={t("Quick add · " + size, "छिटो थप्नुहोस् · " + p.value(size))}
+            >
+              {added ? <Check size={17} /> : <Plus size={18} />}
+            </button>
+          )}
         </div>
         <span className="sr-only" role="status">
           {added ? t("Added to cart", "कार्टमा थपियो") : ""}
