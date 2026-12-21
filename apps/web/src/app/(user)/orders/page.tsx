@@ -4,7 +4,6 @@ import Link from "next/link";
 import { PackageCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getLocalOrders, paymentLabel, type LocalOrder } from "@/lib/local-orders";
-import { formatDate } from "@/lib/utils";
 import { useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
 
 export default function OrdersPage() {
@@ -56,7 +55,8 @@ export default function OrdersPage() {
                 <div>
                   <p className="font-bold">{order.id}</p>
                   <p className="mt-1 text-sm text-neutral-500">
-                    {formatDate(order.createdAt)} · {order.items.length} item types
+                    {p.date(order.createdAt)} · {order.items.length}{" "}
+                    {t("item types", "सामानका प्रकार")}
                   </p>
                 </div>
                 <span className="bg-green-100 px-3 py-1 text-xs font-bold uppercase text-green-800">

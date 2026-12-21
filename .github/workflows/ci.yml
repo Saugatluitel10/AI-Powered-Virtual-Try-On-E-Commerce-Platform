@@ -46,6 +46,7 @@ jobs:
           timeout 60 bash -c 'until curl -fsS http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs" POSE_FIXTURE="$RUNNER_TEMP/pose.jpg" node scripts/phase1-browser-smoke.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs" SCREENSHOT_DIR="$RUNNER_TEMP/phase2-screenshots" node scripts/phase2-browser-smoke.mjs
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs" POSE_FIXTURE="$RUNNER_TEMP/pose.jpg" node scripts/phase12-review-smoke.mjs
       - name: Upload responsive storefront screenshots
         if: always()
         uses: actions/upload-artifact@v4

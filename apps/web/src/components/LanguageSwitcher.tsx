@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 
 const LOCALES = [
@@ -9,14 +10,20 @@ const LOCALES = [
 
 export default function LanguageSwitcher() {
   const locale = useLocale();
+  const router = useRouter();
 
   function switchLocale(newLocale: string) {
+    if (newLocale === locale) return;
     document.cookie = `locale=${newLocale};path=/;max-age=31536000;samesite=lax`;
-    window.location.reload();
+    router.refresh();
   }
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Language selection">
+    <div
+      className="flex items-center gap-1"
+      role="group"
+      aria-label="Language selection / भाषा चयन"
+    >
       {LOCALES.map(({ code, label, ariaLabel }) => (
         <button
           key={code}

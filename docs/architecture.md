@@ -83,6 +83,10 @@ the SDK/widget is not an active local feature.
 - Required CI: frontend lint, type-check, tests, pose geometry tests and webpack build.
 - Required legacy code-only CI: backend Prisma generation, TypeScript, unit tests,
   SDK/embed builds and Ruff/compile checks. No remote deploy is triggered.
-- Real pose inference is a separate manual acceptance check after optional assets
-  are downloaded. Do not substitute synthetic landmarks for a real inference claim.
+- Required CI browser acceptance includes real CPU MediaPipe inference after pinned
+  optional assets are downloaded, blank-image rejection and local shopping.
+  Synthetic landmarks are used only in geometry unit tests.
+- Responsive Chromium storefront and payment/Style Match regression scripts
+  exercise the supported local demo; physical-camera and non-Chromium testing
+  remain manual demo-machine checks.
 - All real cloud deployments have been moved to `docs/legacy/` for reference.

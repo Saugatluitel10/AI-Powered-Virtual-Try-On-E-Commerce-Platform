@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CreditCard, Loader2, Smartphone, Truck, X } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { CreditCard, Loader2, Smartphone, Truck, X } from "lucide-react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { createLocalOrder, type PaymentMethod, paymentLabel } from "@/lib/local-orders";
+import { normalizeNepaliDigits, isValidDemoCard } from "@/lib/demo-checkout";
 import { CheckoutModal } from "@/components/ui/checkout-modal";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 
@@ -16,7 +17,7 @@ const paymentMethods: { id: PaymentMethod; note: string }[] = [
   { id: "esewa", note: "Demo wallet payment" },
   { id: "khalti", note: "Demo wallet payment" },
   { id: "card", note: "Demo card form" },
-  { id: "cod", note: "Pay when your order arrives" },
+  { id: "cod", note: "Demo pay on delivery" },
 ];
 
 export default function CheckoutPage() {
@@ -35,7 +36,7 @@ export default function CheckoutPage() {
   const { items, getSubtotal, clearLocal } = useCartStore();
   const [method, setMethod] = useState<PaymentMethod>("fonepay");
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const [paymentState, setPaymentState] = useState<"ready" | "loading" | "success">("ready");
+  const [paymentState, setPaymentState] = useState<"ready" | "loading">("ready");
   const [error, setError] = useState("");
   const [customer, setCustomer] = useState({
     fullName: "",
@@ -44,6 +45,9 @@ export default function CheckoutPage() {
     city: "Kathmandu",
   });
   const [card, setCard] = useState({ name: "", number: "", expiry: "", cvv: "" });
+  const submitting = useRef(false);
+  const paymentTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(paymentTimer.current), []);
   const subtotal = getSubtotal();
   const deliveryFee = items.length ? DELIVERY_FEE : 0;
   const total = subtotal + deliveryFee;
@@ -51,7 +55,7 @@ export default function CheckoutPage() {
   function validate() {
     if (
       !customer.fullName.trim() ||
-      !/^9\d{9}$/.test(customer.phone) ||
+      !/^9\d{9}$/.test(normalizeNepaliDigits(customer.phone).trim()) ||
       !customer.address.trim() ||
       !customer.city.trim()
     ) {
@@ -67,60 +71,59 @@ export default function CheckoutPage() {
     return true;
   }
 
-  function placeOrder() {
-    if (!items.length) return;
-    if (
-      method === "card" &&
-      (!card.name.trim() ||
-        card.number.replace(/\s/g, "").length < 12 ||
-        !/^\d{2}\/\d{2}$/.test(card.expiry) ||
-        !/^\d{3,4}$/.test(card.cvv))
-    ) {
-      setError(
-        t(
-          "Enter valid demo card details. They are checked only in this browser and are never stored.",
-          "मान्य डेमो कार्ड विवरण राख्नुहोस्। विवरण सुरक्षित हुँदैन।",
-        ),
-      );
-      return;
-    }
-    setError("");
-    setPaymentState("loading");
-    window.setTimeout(() => {
-      setPaymentState("success");
-      window.setTimeout(() => {
-        const transactionId = `DEMO-${method.toUpperCase()}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`;
-        createLocalOrder({
-          customer,
-          items: [...items],
-          subtotal,
-          deliveryFee,
-          total,
-          paymentMethod: method,
-          paymentStatus: "Demo paid",
-          transactionId,
-        });
-        clearLocal();
-        router.push("/checkout/confirmation");
-      }, 900);
-    }, 1200);
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!validate() || !items.length) return;
-    if (method === "cod") {
+  function finishOrder() {
+    try {
       createLocalOrder({
-        customer,
+        customer: { ...customer, phone: normalizeNepaliDigits(customer.phone).trim() },
         items: [...items],
         subtotal,
         deliveryFee,
         total,
         paymentMethod: method,
-        paymentStatus: "Payment on delivery",
+        paymentStatus: method === "cod" ? "Payment on delivery" : "Demo paid",
+        ...(method === "cod"
+          ? {}
+          : {
+              transactionId: `DEMO-${method.toUpperCase()}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`,
+            }),
       });
       clearLocal();
       router.push("/checkout/confirmation");
+    } catch {
+      submitting.current = false;
+      setPaymentState("ready");
+      setError(
+        t(
+          "Could not save the demo order. Check browser storage and try again.",
+          "डेमो अर्डर सुरक्षित गर्न सकिएन। ब्राउजरको भण्डारण जाँचेर फेरि प्रयास गर्नुहोस्।",
+        ),
+      );
+    }
+  }
+
+  function placeOrder() {
+    if (!items.length || submitting.current) return;
+    if (method === "card" && !isValidDemoCard(card)) {
+      setError(
+        t(
+          "Use the sample card number, expiry and CVV shown below. Never enter real card details.",
+          "देखाइएको नमुना कार्ड नम्बर, म्याद र CVV मात्र प्रयोग गर्नुहोस्। वास्तविक कार्ड विवरण नराख्नुहोस्।",
+        ),
+      );
+      return;
+    }
+    submitting.current = true;
+    setError("");
+    setPaymentState("loading");
+    paymentTimer.current = window.setTimeout(finishOrder, 1200);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (submitting.current || !validate() || !items.length) return;
+    if (method === "cod") {
+      submitting.current = true;
+      finishOrder();
       return;
     }
     setPaymentState("ready");
@@ -156,6 +159,7 @@ export default function CheckoutPage() {
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field
                 label={t("Full name", "पूरा नाम")}
+                autoComplete="name"
                 value={customer.fullName}
                 onChange={(value) => setCustomer({ ...customer, fullName: value })}
               />
@@ -164,16 +168,20 @@ export default function CheckoutPage() {
                 value={customer.phone}
                 onChange={(value) => setCustomer({ ...customer, phone: value })}
                 placeholder="98XXXXXXXX"
+                inputMode="tel"
+                autoComplete="tel"
               />
               <div className="sm:col-span-2">
                 <Field
                   label={t("Street address", "ठेगाना")}
+                  autoComplete="street-address"
                   value={customer.address}
                   onChange={(value) => setCustomer({ ...customer, address: value })}
                 />
               </div>
               <Field
                 label={t("City", "सहर")}
+                autoComplete="address-level2"
                 value={customer.city}
                 onChange={(value) => setCustomer({ ...customer, city: value })}
               />
@@ -220,7 +228,7 @@ export default function CheckoutPage() {
               ))}
             </div>
           </section>
-          {error && (
+          {error && !paymentOpen && (
             <p role="alert" className="border border-red-300 bg-red-50 p-4 text-sm text-red-800">
               {error}
             </p>
@@ -269,13 +277,21 @@ export default function CheckoutPage() {
       </form>
       {paymentOpen && (
         <CheckoutModal
-          label={t("Demo Payment", "Demo payment")}
-          onClose={() => setPaymentOpen(false)}
+          label={t("Demo Payment", "डेमो भुक्तानी")}
+          onClose={() => {
+            setPaymentOpen(false);
+            setError("");
+            setCard({ name: "", number: "", expiry: "", cvv: "" });
+          }}
           locked={paymentState !== "ready"}
         >
           <button
             disabled={paymentState !== "ready"}
-            onClick={() => setPaymentOpen(false)}
+            onClick={() => {
+              setPaymentOpen(false);
+              setError("");
+              setCard({ name: "", number: "", expiry: "", cvv: "" });
+            }}
             className="ml-auto grid h-9 w-9 place-items-center"
             aria-label={t("Close payment", "भुक्तानी बन्द गर्नुहोस्")}
           >
@@ -306,6 +322,7 @@ export default function CheckoutPage() {
                     value={card.number}
                     onChange={(value) => setCard({ ...card, number: value })}
                     placeholder="4242 4242 4242 4242"
+                    inputMode="numeric"
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <Field
@@ -319,17 +336,22 @@ export default function CheckoutPage() {
                       value={card.cvv}
                       onChange={(value) => setCard({ ...card, cvv: value })}
                       placeholder="123"
+                      inputMode="numeric"
                     />
                   </div>
                   <p className="text-xs text-neutral-500">
                     {t(
-                      "Card values are not stored or sent anywhere.",
-                      "कार्ड विवरण सुरक्षित वा पठाइँदैन।",
+                      "Use sample 4242 4242 4242 4242, expiry 12/30 and CVV 123. Never enter real card details. Values are not stored or sent.",
+                      "नमुना 4242 4242 4242 4242, म्याद 12/30 र CVV 123 प्रयोग गर्नुहोस्। वास्तविक कार्ड विवरण नराख्नुहोस्।",
                     )}
                   </p>
                 </div>
               )}
-              {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
+              {error && (
+                <p role="alert" className="mt-4 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
               <button onClick={placeOrder} className="clo-btn mt-6 w-full">
                 {t("Continue to Demo Payment", "डेमो भुक्तानी जारी राख्नुहोस्")}
               </button>
@@ -343,20 +365,6 @@ export default function CheckoutPage() {
               </h2>
             </div>
           )}
-          {paymentState === "success" && (
-            <div className="py-12 text-center">
-              <CheckCircle2 className="mx-auto h-12 w-12 text-green-600" />
-              <h2 className="mt-5 font-display text-3xl">
-                {t("Payment Successful", "भुक्तानी सफल भयो")}
-              </h2>
-              <p className="mt-2 text-sm text-neutral-500">
-                {t(
-                  "Demo payment only. No real transaction was processed.",
-                  "डेमो भुक्तानी मात्र। वास्तविक कारोबार भएको छैन।",
-                )}
-              </p>
-            </div>
-          )}
         </CheckoutModal>
       )}
     </div>
@@ -368,11 +376,15 @@ function Field({
   value,
   onChange,
   placeholder,
+  inputMode,
+  autoComplete = "off",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  inputMode?: "tel" | "numeric";
+  autoComplete?: string;
 }) {
   return (
     <label className="block text-xs font-bold uppercase">
@@ -381,6 +393,8 @@ function Field({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
         className="clo-field mt-2 text-sm font-normal normal-case"
       />
     </label>

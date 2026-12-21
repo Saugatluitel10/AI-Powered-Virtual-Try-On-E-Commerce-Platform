@@ -18,6 +18,12 @@ export function useProductText() {
       const product = DEMO_PRODUCTS.find((p) => p.id === id);
       return t(fallback, product?.nameNe || fallback);
     },
+    date: (date: string) =>
+      new Date(date).toLocaleDateString(t("en-NP", "ne-NP"), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
     price: (amount: number) =>
       t("Rs. " + amount.toLocaleString("en-NP"), "रु. " + amount.toLocaleString("ne-NP")),
     value: (value: string) =>
