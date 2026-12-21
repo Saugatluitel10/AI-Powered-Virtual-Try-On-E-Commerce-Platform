@@ -1,5 +1,6 @@
-import replicate
 import httpx
+import replicate
+
 from app.config import settings
 
 replicate_client = replicate.Client(api_token=settings.replicate_api_token)

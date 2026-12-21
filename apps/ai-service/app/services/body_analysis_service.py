@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import io
 import math
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from typing import Literal
 
+import mediapipe as mp
 import numpy as np
 from PIL import Image
-import mediapipe as mp
 
 # ─── MediaPipe setup ──────────────────────────────────────────────────────────
 _mp_pose = mp.solutions.pose

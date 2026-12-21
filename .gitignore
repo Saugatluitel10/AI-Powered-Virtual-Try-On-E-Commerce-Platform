@@ -87,3 +87,8 @@ media/
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Optional local MediaPipe proof-of-concept assets
+/apps/web/public/pose-poc/assets/
+/apps/web/public/pose-poc/.pose-setup-*/
+.ruff_cache/

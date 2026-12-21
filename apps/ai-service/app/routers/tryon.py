@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.services.tryon_service import submit_tryon, get_tryon_status, run_tryon_sync
+from app.services.tryon_service import get_tryon_status, run_tryon_sync, submit_tryon
 
 router = APIRouter()
 

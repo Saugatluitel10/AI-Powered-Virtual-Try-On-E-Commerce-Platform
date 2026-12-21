@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/pose-poc/assets/**",
+    "public/pose-poc/.pose-setup-*/**",
   ]),
 ]);
 

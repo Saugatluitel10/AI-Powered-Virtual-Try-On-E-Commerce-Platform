@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from app.services.claude_service import get_style_advice, get_complete_the_look
+
+from app.services.claude_service import get_complete_the_look, get_style_advice
 
 router = APIRouter()
 

@@ -8,13 +8,13 @@ SAM 2 can be hot-swapped in when available on the deployment GPU.
 
 from __future__ import annotations
 
-import io
 import base64
+import io
 
 import httpx
 import numpy as np
 from PIL import Image
-from rembg import remove, new_session
+from rembg import new_session, remove
 
 # Pre-load the U²-Net model so the first request doesn't pay cold-start cost.
 # "u2net_cloth_seg" is specifically trained on clothing items.
