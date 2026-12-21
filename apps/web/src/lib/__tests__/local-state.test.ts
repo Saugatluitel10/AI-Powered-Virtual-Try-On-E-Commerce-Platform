@@ -36,6 +36,17 @@ describe("local authentication", () => {
     await assert.rejects(localSignUp("Duplicate", "user@example.com", "AnotherPass1"), /already exists/);
   });
 
+  test("explains why sign-in fails without a secure Web Crypto context", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+    Object.defineProperty(globalThis, "crypto", { value: undefined, configurable: true });
+    try {
+      await assert.rejects(localSignIn("demo@prashna.clo", "Demo@123"), /secure browser context/);
+    } finally {
+      if (descriptor) Object.defineProperty(globalThis, "crypto", descriptor);
+      else Reflect.deleteProperty(globalThis, "crypto");
+    }
+  });
+
   test("logout removes the persistent session", async () => {
     await localSignIn("demo@prashna.clo", "Demo@123");
     localSignOut();

@@ -17,26 +17,33 @@ const ACCOUNTS_KEY = "prashna-accounts";
 const SESSION_KEY = "prashna-session";
 const PASSWORD_ITERATIONS = 120_000;
 
+function requireWebCrypto() {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error("Local sign-in requires a secure browser context. Use localhost on this computer or an HTTPS address on another device.");
+  }
+  return globalThis.crypto;
+}
+
 function randomHex(bytes = 16) {
-  const values = crypto.getRandomValues(new Uint8Array(bytes));
+  const values = requireWebCrypto().getRandomValues(new Uint8Array(bytes));
   return Array.from(values, (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
 async function legacyHashPassword(password: string, salt: string) {
   const input = new TextEncoder().encode(`${salt}:${password}`);
-  const digest = await crypto.subtle.digest("SHA-256", input);
+  const digest = await requireWebCrypto().subtle.digest("SHA-256", input);
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
 async function hashPassword(password: string, salt: string, iterations = PASSWORD_ITERATIONS) {
-  const key = await crypto.subtle.importKey(
+  const key = await requireWebCrypto().subtle.importKey(
     "raw",
     new TextEncoder().encode(password),
     "PBKDF2",
     false,
     ["deriveBits"],
   );
-  const digest = await crypto.subtle.deriveBits(
+  const digest = await requireWebCrypto().subtle.deriveBits(
     {
       name: "PBKDF2",
       hash: "SHA-256",

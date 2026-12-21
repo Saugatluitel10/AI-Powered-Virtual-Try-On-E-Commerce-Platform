@@ -1,7 +1,8 @@
 import io
+
+import mediapipe as mp
 import numpy as np
 from PIL import Image
-import mediapipe as mp
 
 mp_pose = mp.solutions.pose
 

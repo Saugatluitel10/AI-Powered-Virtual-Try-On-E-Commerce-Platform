@@ -1,9 +1,10 @@
 import base64
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from app.services.mediapipe_service import estimate_measurements_from_image
 from app.services.body_analysis_service import analyze_body
+from app.services.mediapipe_service import estimate_measurements_from_image
 
 router = APIRouter()
 

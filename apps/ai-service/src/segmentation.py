@@ -5,13 +5,13 @@ Keep in sync with the canonical file.
 
 from __future__ import annotations
 
-import io
 import base64
+import io
 
 import httpx
 import numpy as np
 from PIL import Image
-from rembg import remove, new_session
+from rembg import new_session, remove
 
 _session = new_session("u2net_cloth_seg")
 

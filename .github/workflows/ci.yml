@@ -5,103 +5,73 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  # ─── Frontend: lint + type-check + build ──────────────────────────────────
   frontend:
-    name: Frontend CI
+    name: Local demo checks
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .node-version
+      - name: Enable pinned pnpm
+        run: corepack enable && corepack install && pnpm --version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm type-check
+      - run: pnpm --filter frontend test
+      - run: pnpm test:pose
+      - run: pnpm pose:setup
+      - run: pnpm pose:check
+      - run: pnpm build
+      - name: Install pinned Chromium test tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/phase1-playwright"
+          npm install --prefix "$RUNNER_TEMP/phase1-playwright" --no-audit --no-fund --save-exact playwright@1.63.0
+          "$RUNNER_TEMP/phase1-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify local shopping and real MediaPipe inference
+        run: |
+          curl --fail --location --retry 3 --max-time 60 https://storage.googleapis.com/mediapipe-assets/pose.jpg -o "$RUNNER_TEMP/pose.jpg"
+          pnpm --filter frontend start --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/prashna-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat "$RUNNER_TEMP/prashna-server.log"' EXIT
+          timeout 60 bash -c 'until curl -fsS http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs" POSE_FIXTURE="$RUNNER_TEMP/pose.jpg" node scripts/phase1-browser-smoke.mjs
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm --filter frontend lint
-        continue-on-error: true
-
-      - name: Type check
-        run: pnpm --filter frontend type-check
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
-          NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: placeholder
-          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_placeholder
-
-      - name: Build
-        run: pnpm --filter frontend build
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
-          NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: placeholder
-          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_placeholder
-
-  # ─── Backend: generate Prisma client + type-check + build ─────────────────
-  backend:
-    name: Backend CI
+  legacy-typescript:
+    name: Legacy API and packages (no services)
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .node-version
+      - name: Enable pinned pnpm
+        run: corepack enable && corepack install && pnpm --version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:legacy
+      - run: pnpm --filter backend test
+      - run: pnpm --filter backend build
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm --filter backend db:generate
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vtryon
-
-      - name: Type check
-        run: pnpm --filter backend type-check
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vtryon
-
-      - name: Build
-        run: pnpm --filter backend build
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vtryon
-
-  # ─── AI Service: ruff lint ─────────────────────────────────────────────────
-  ai-service:
-    name: AI Service CI
+  legacy-python:
+    name: Legacy AI service lint
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: apps/ai-service
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: apps/ai-service/requirements.txt
-
-      - name: Install lint dependencies
-        run: pip install ruff
-
-      - name: Lint (ruff)
-        run: ruff check app/
+      - run: python -m pip install "ruff==0.16.9"
+      - run: ruff check app src scripts
+      - run: python -m compileall -q app src scripts

@@ -1,132 +1,181 @@
 # prashna.clo
 
-`prashna.clo` is a zero-cost, local-first fashion e-commerce college project. The complete shopping experience runs in the Next.js frontend without a hosted database, paid API, payment credentials, Redis, cloud storage, or cloud AI.
+A zero-cost, local-first Nepali fashion e-commerce Bachelor's final-year
+project. The supported edition is a **local demonstration**, not a live store:
+products and images are bundled, accounts and shopping data use browser
+storage, and online payments are simulations.
 
 ## Requirements
 
-- Node.js 20 or newer
-- pnpm 9 or newer; pnpm 11.19.0 is recommended
-- A current version of Chrome, Edge, Firefox, or Safari
-- About 2 GB of free disk space for dependencies
+- Node.js **24.11.1** (see `.node-version`; Node 24.x >= 24.11.1).
+- pnpm **11.9.0** (pinned in `package.json`).
+- Current Chrome, Edge, Firefox or Safari.
+- Around 2 GB free disk space for dependencies.
+- Internet access only for the initial dependency install and optional MediaPipe
+  asset setup. No service subscription, API key, database, or GPU is required.
 
-The project uses Next.js 16, React 19, TypeScript, Tailwind CSS, Zustand, TanStack Query, and Lucide icons. All required JavaScript packages are installed by pnpm.
-
-## Install
-
-Clone or download the repository, open a terminal in its root directory, and run:
-
-```bash
-corepack enable
-corepack prepare pnpm@11.19.0 --activate
-pnpm install
-```
-
-If pnpm is already installed, only `pnpm install` is required.
-
-No `.env` file, API key, database migration, seed command, or external service is required for the core application. Product data and images are included in the repository.
-
-## Run Locally
+## Install and run
 
 From the repository root:
 
 ```bash
+# If using nvm:
+nvm install 24.11.1
+nvm use 24.11.1
+
+# Set up the pinned package manager (if not already installed):
+corepack enable
+corepack install --global pnpm@11.9.0
+node --version
+pnpm --version
+
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Stop the server with `Ctrl+C`.
-
-If port 3000 is already being used, run:
+If Corepack is unavailable, install pnpm 11.9.0 using its official installation
+instructions. Open [http://localhost:3000](http://localhost:3000).
+No `.env` file, API service or database migration is needed for shopping.
+For the production build:
 
 ```bash
-pnpm --filter frontend exec next dev --port 3001
+pnpm build
+pnpm --filter frontend start
 ```
 
-Then open `http://localhost:3001`.
+The build uses Webpack to avoid requiring Turbopack's internal development
+worker ports in restricted build environments.
 
-## Open On Another Device
+### Demo account
 
-The laptop running the project and the second device must be connected to the same Wi-Fi or local network.
+- Email: `demo@prashna.clo`
+- Password: `Demo@123`
 
-1. Start the app on the laptop with `pnpm dev`.
-2. Look for the `Network` address printed in the terminal, such as `http://192.168.1.67:3000`.
-3. Open that address in the browser on the phone, tablet, or other computer.
-4. Allow incoming network access if the laptop firewall asks for permission.
+Registration also works locally. Passwords use salted PBKDF2-SHA-256 hashes;
+this is an academic browser-only account system, not server-side access
+control. Accounts do not sync across browsers. Cart and order storage are
+currently browser-wide; Phase 3 will make them account-specific. Use only
+fictional data; signing out does not remove stored data.
 
-If Next.js does not print a network address, start it explicitly on all network interfaces:
+### Core features
+
+- 30 bundled products with filters, search, sorting, product detail and NPR pricing.
+- Persistent shopping cart, local checkout and order history.
+- Clearly labelled simulated Fonepay, eSewa, Khalti, card and Cash on Delivery.
+- Camera capture and JPEG, PNG, WebP upload in Style Match.
+- Local image colour analysis and explainable catalogue matching.
+- Responsive desktop, tablet and mobile experience.
+
+No real transaction is processed. Demo card values are not persisted or sent.
+The Style Match feature is deterministic image analysis and matching, not a
+generative AI model or a virtual garment fitting system.
+
+## Phase 1 Pose Lab (optional)
+
+The technical proof of concept uses a real pretrained MediaPipe Pose
+Landmarker Lite model and local WebAssembly runtime. Its purpose is to
+validate body landmarks and torso geometry before implementing garment
+placement in Phase 4.
+
+One-time setup, requiring internet access and a system `tar` command:
+
+```bash
+pnpm pose:setup
+pnpm pose:check
+pnpm dev
+```
+
+Open [http://localhost:3000/pose-poc/index.html](http://localhost:3000/pose-poc/index.html).
+Choose a consented front-facing photograph with shoulders and hips visible,
+then click **Detect pose**. A successful result shows actual model landmarks,
+a torso outline, image-pixel spans and elapsed inference time. Try an image
+with no detectable person to confirm the low-confidence state. Disconnect the
+internet and repeat once local setup is complete.
+
+The setup pins `@mediapipe/tasks-vision@0.10.21` and the version-1 float16
+Pose Landmarker Lite model, downloads them from the official distribution
+sources, and records asset hashes. `pnpm pose:check` checks those hashes
+without internet. Generated assets are not committed. Retain the runtime
+licence and review the [model documentation and attribution](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker)
+before redistributing model or runtime files. The Pose Lab does not estimate
+real-world measurements, fit clothes, or create photorealistic outputs.
+
+Without the optional assets, the lab explains the setup error; the default
+shopping experience is unaffected.
+
+The CI workflow includes a headless Chromium acceptance test for the complete
+local shopping flow, simulated eSewa checkout, and real Pose Lab inference
+(including blank-image rejection), using only same-origin browser requests.
+See [Phase 1 verification](docs/phase-1-verification.md) for current results
+and outstanding acceptance checks.
+
+## Verification commands
+
+```bash
+pnpm lint          # frontend ESLint
+pnpm type-check    # frontend TypeScript
+pnpm test          # frontend tests, legacy backend mock tests and pose geometry
+pnpm build         # frontend production build
+pnpm check         # all of the above
+pnpm check:legacy  # legacy backend/package TypeScript checks and SDK/embed builds
+pnpm build:all     # all buildable workspace packages
+```
+
+The legacy Python integration can be linted/compiled without installing its
+AI dependencies:
+
+```bash
+cd apps/ai-service
+python3 -m venv .venv
+# macOS/Linux: source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+python -m pip install ruff==0.16.9
+ruff check app src scripts
+python -m compileall -q app src scripts
+```
+
+CI runs these checks without production credentials; no cloud deployment is
+triggered. Actual pose inference is a separate manual acceptance check because
+the optional model/runtime are not installed by the regular dependency command.
+
+## Accessing the demo on another device
+
+Start the frontend on all interfaces:
 
 ```bash
 pnpm --filter frontend exec next dev --hostname 0.0.0.0 --port 3000
 ```
 
-Find the laptop's local IP address when needed:
+On a device connected to the same Wi-Fi, the displayed network IP can be
+used to access the server. However, camera access **and Web Crypto used by
+local authentication** require a secure browser context. Plain HTTP on a
+LAN IP may fail. For a reliable demo use localhost on the laptop, or set up
+a trusted local HTTPS address on the other device; do not weaken browser
+security or send passwords or photographs over insecure connections.
+Accounts and data are browser-specific. The image-upload option is available
+when camera capture is unavailable.
+
+If port 3000 is already used, run:
 
 ```bash
-# macOS, usually Wi-Fi
-ipconfig getifaddr en0
-
-# Linux
-hostname -I
-
-# Windows
-ipconfig
+pnpm --filter frontend exec next dev --port 3001
 ```
 
-Use `http://LAPTOP_IP:3000` on the second device. For example: `http://192.168.1.67:3000`.
+## Architecture / future phases
 
-Accounts, carts, and orders are stored separately in each browser. Signing in or adding an item on one device does not copy that local data to another device.
-
-### Camera On Other Devices
-
-Live camera access uses `navigator.mediaDevices.getUserMedia()`. It works on `localhost`, but many browsers block camera permission on a plain `http://192.168.x.x` address because it is not a secure context. Image upload continues to work over the local network and is the recommended no-cost fallback. This restriction comes from the browser, not from `prashna.clo`.
-
-## Demo Account
-
-- Email: `demo@prashna.clo`
-- Password: `Demo@123`
-
-New account signup also works. Accounts use salted PBKDF2-SHA-256 password hashes and are stored only in the current browser for this local demonstration. Existing local accounts created by an older version are upgraded after a successful login.
-
-## Features
-
-- 30 realistic products with matching local images and NPR prices
-- Working category, gender, color, size, style, search, and price filters
-- Featured, price, and alphabetical product sorting
-- Product details, size selection, and persistent local cart
-- Local checkout, confirmation, and order history
-- Fonepay, eSewa, Khalti, card, and Cash on Delivery demonstrations
-- Browser camera capture and JPG, JPEG, PNG, or WebP upload
-- Local image analysis and catalogue-based clothing recommendations
-- Responsive desktop, tablet, and mobile layouts
-
-All online payment flows are simulations. No real transaction is processed, and card values are never stored or transmitted.
-
-The recommendation feature is described accurately as **AI-assisted clothing recommendation using image analysis and product matching**. Colour and tone are calculated from the selected image in the browser. Men, Women, and Unisex catalogue sections are always matched strictly. Automatic section suggestions use explicit image metadata when available and otherwise fall back to Unisex instead of guessing a person's gender from appearance; the user can override the section at any time.
-
-## Commands
-
-```bash
-pnpm dev          # Start the frontend development server
-pnpm lint         # Run frontend lint checks
-pnpm type-check   # Run frontend TypeScript checks
-pnpm test         # Run the repository test suite
-pnpm build        # Create the frontend production build
-```
-
-To validate every workspace package, including the optional API, SDK, and embed widget:
-
-```bash
-pnpm exec turbo build
-```
-
-The optional API and older third-party integration code remain available for future development, but they are not started by `pnpm dev` and are not required for the local shopping application.
-
-The repository test suite includes 20 frontend tests for catalogue integrity, filters, sorting, image validation and analysis, recommendation matching, authentication, cart state, and orders, plus 125 backend tests for the optional API.
+Read [docs/architecture.md](docs/architecture.md) for the current architecture,
+planned SQLite persistence, MediaPipe/Canvas strategy, and inventory of
+disconnected features. The older Express, FastAPI and SDK/embed implementations
+remain available for reuse. Historical cloud configuration is in
+[docs/legacy/](docs/legacy/README.md). It should not be used to run the demo.
 
 ## Troubleshooting
 
-- **The page does not open:** confirm the terminal still shows the Next.js server as ready.
-- **Port 3000 is busy:** use the port 3001 command above.
-- **Another device cannot connect:** verify both devices are on the same network and allow Node.js through the laptop firewall.
-- **Camera permission is denied:** enable camera permission for the site, close other camera apps, or use Upload Photo.
-- **Local data looks empty:** browser accounts, carts, and orders are device-specific and browser-specific.
-- **Dependencies behave unexpectedly:** delete `node_modules`, then run `pnpm install` again.
+- If install fails, verify Node/pnpm versions and retry with the committed lockfile.
+- If private/browser-local data disappears, check that the same browser profile
+  and origin are being used. Clear site data to reset the demo.
+- If camera permission is denied, use Upload Photo or enable permission on a
+  localhost/trusted HTTPS origin.
+- If Pose Lab cannot load the model, run `pnpm pose:setup`, then `pnpm pose:check`.
+- If optional cloud integrations fail, they are outside the supported local
+  runtime. Do not add production credentials merely to run this demo.

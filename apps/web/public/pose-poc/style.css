@@ -1,0 +1,12 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; background: #f8f5ef; color: #20231f; }
+main { max-width: 760px; margin: 3rem auto; padding: 0 1.25rem; }
+a { color: #b61f32; }
+h1 { font: 700 clamp(2rem, 6vw, 3.5rem) Georgia, serif; }
+p { line-height: 1.55; }
+label, input, button { display: block; margin: 1rem 0; }
+button { background: #b61f32; color: white; border: 0; padding: .85rem 1.5rem; font: inherit; cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+canvas { display: block; max-width: 100%; height: auto; border: 1px solid #d2c9bd; background: white; }
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; border-top: 1px solid #d2c9bd; padding: 1.25rem 0; }
+dd { margin: 0; font-weight: 600; }
+[hidden] { display: none !important; }

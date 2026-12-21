@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>prashna.clo — Local Pose Lab</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <a href="/">← Back to prashna.clo</a>
+    <h1>Local Pose Lab</h1>
+    <p>Phase 1 technical preview. Detect body landmarks in a photograph using MediaPipe, then calculate the torso alignment in image pixels. This is not a clothing fit or body measurement tool.</p>
+    <p>Choose a clear, forward-facing photograph of one consenting person with shoulders and hips visible. No image is uploaded or retained.</p>
+    <label for="photo">Select a JPG, PNG or WebP photograph (up to 6 MB)</label>
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+    <button type="button" id="detect" disabled>Detect pose</button>
+    <p id="status" role="status" aria-live="polite">Choose a photo to begin. First-time local model setup: <code>pnpm pose:setup</code>.</p>
+    <canvas id="preview" aria-label="Photo with detected pose landmarks and torso outline" hidden></canvas>
+    <dl id="metrics" hidden>
+      <dt>Landmarks</dt><dd id="landmarks"></dd>
+      <dt>Torso shoulder span</dt><dd id="shoulder"></dd>
+      <dt>Torso length</dt><dd id="length"></dd>
+      <dt>Inference time</dt><dd id="duration"></dd>
+    </dl>
+  </main>
+  <script type="module" src="./main.mjs"></script>
+</body>
+</html>

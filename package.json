@@ -6,18 +6,24 @@
     "build": "pnpm --filter frontend build",
     "lint": "pnpm --filter frontend lint",
     "type-check": "pnpm --filter frontend type-check",
-    "test": "turbo test",
+    "test": "pnpm --filter frontend test && pnpm --filter backend db:generate && pnpm --filter backend test && pnpm test:pose",
     "db:generate": "turbo db:generate",
     "db:migrate": "turbo db:migrate",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "test:pose": "node --test scripts/tests/*.test.mjs",
+    "pose:setup": "node scripts/setup-pose-assets.mjs",
+    "pose:check": "node scripts/setup-pose-assets.mjs --check",
+    "check": "pnpm lint && pnpm type-check && pnpm test && pnpm build",
+    "build:all": "turbo build",
+    "check:legacy": "pnpm --filter backend type-check && pnpm --filter @vtryon/config type-check && pnpm --filter @vtryon/sdk type-check && pnpm --filter @vtryon/types type-check && pnpm --filter @vtryon/sdk build && pnpm --filter @vtryon/embed build"
   },
   "devDependencies": {
     "turbo": "^2.0.0",
     "prettier": "^3.0.0"
   },
   "engines": {
-    "node": ">=20",
-    "pnpm": ">=9"
+    "node": ">=24.11.1 <25",
+    "pnpm": "11.9.0"
   },
-  "packageManager": "pnpm@11.19.0"
+  "packageManager": "pnpm@11.9.0"
 }
