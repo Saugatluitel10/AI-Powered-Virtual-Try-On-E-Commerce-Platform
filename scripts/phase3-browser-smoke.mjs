@@ -81,6 +81,8 @@ try {
     await shoppingTab.close();
     // A checkout review in one tab keeps its original quote if another tab edits it.
     await go("/checkout");
+    await page.getByRole("heading", { name: "Checkout", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Cart with 1 items" }).waitFor();
     const competing = await context.newPage();
     await competing.goto(new URL("/shop/demo-2", base).href);
     await competing.getByRole("button", { name: "M", exact: true }).click();

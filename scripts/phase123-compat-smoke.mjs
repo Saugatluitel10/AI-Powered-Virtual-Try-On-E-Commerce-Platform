@@ -38,7 +38,7 @@ for (const [name, engine, viewport] of [
     await page.goto(new URL("/checkout", base).href);
     await page.getByLabel("Full name").fill("Compatibility Shopper");
     await page.getByLabel("Phone").fill("9800000000");
-    await page.getByLabel("Address").fill("Demo Street");
+    await page.getByLabel("Street address").fill("Demo Street");
     await page.getByRole("button", { name: /Cash on Delivery Demo/i }).click();
     await page.getByRole("button", { name: "Confirm order", exact: true }).click();
     await page.getByRole("heading", { name: "Thank you for your order." }).waitFor();
