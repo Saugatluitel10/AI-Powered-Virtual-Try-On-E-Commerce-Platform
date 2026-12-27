@@ -36,9 +36,16 @@ export default function ProductPage() {
     : product.sizes.length === 1
       ? product.sizes[0]
       : "";
-  const related = catalogue
-    .filter((item) => item.id !== product.id && item.garmentType === product.garmentType)
-    .slice(0, 4);
+  // Prefer the same garment type, then pieces from the same collection.
+  // A unique accessory such as Dhaka Topi still has useful outfit suggestions.
+  const otherProducts = catalogue.filter((item) => item.id !== product.id);
+  const sameType = otherProducts.filter((item) => item.garmentType === product.garmentType);
+  const sameCollection = otherProducts.filter(
+    (item) =>
+      item.garmentType !== product.garmentType &&
+      item.collections?.some((collection) => product.collections?.includes(collection)),
+  );
+  const related = [...sameType, ...sameCollection].slice(0, 4);
   return (
     <div className="clo-wrap py-8 sm:py-12">
       <Link href="/shop" className="mb-6 inline-flex items-center gap-2 text-sm text-[#806038]">
@@ -161,16 +168,18 @@ export default function ProductPage() {
           </div>
         </section>
       </div>
-      <section className="mt-16 border-t border-[#ded4c5] pt-9">
-        <h2 className="mb-6 font-display text-3xl sm:text-4xl">
-          {t("You may also like", "तपाईंलाई मन पर्न सक्छ")}
-        </h2>
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-          {related.map((item) => (
-            <ProductCard key={item.id} product={item} />
-          ))}
-        </div>
-      </section>
+      {related.length > 0 && (
+        <section className="mt-16 border-t border-[#ded4c5] pt-9">
+          <h2 className="mb-6 font-display text-3xl sm:text-4xl">
+            {t("You may also like", "तपाईंलाई मन पर्न सक्छ")}
+          </h2>
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+            {related.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -2,11 +2,11 @@
 
 This review applies to the merged Phase 3 baseline, not the archived cloud integrations.
 
-| Scope   | Review and acceptance gate                                                                                                                                                                                                                                                                      |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 1 | Pinned Node/pnpm, frozen install, lint/type-check/build, legacy code checks, geometry tests, real MediaPipe CPU inference with a fixture and blank-image rejection in CI. Pose Lab is a proof of concept, not a garment fitting feature.                                                        |
-| Phase 2 | 34 locally illustrated products, five Nepali collections, NPR pricing, English/Nepali copy, responsive catalogue and filters, keyboard interactions, cart and five simulated payment paths in the browser suites. Fixed untranslated sold-out label and made cart failures recoverable.         |
-| Phase 3 | Local migrations, repeatable seed/reset, role and ownership enforcement, password hashing/session rotation, profile and photo storage, transactional inventory, DB persistence across a Next.js restart. Future wishlist, wardrobe, review and try-on tables are prepared, not implemented UIs. |
+| Scope   | Review and acceptance gate                                                                                                                                                                                                                                                                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase 1 | Pinned Node/pnpm, frozen install, lint/type-check/build, legacy code checks, geometry tests, real MediaPipe CPU inference with a fixture and blank-image rejection in CI. Pose Lab is a proof of concept, not a garment fitting feature.                                                                                                                       |
+| Phase 2 | 34 locally illustrated products, five Nepali collections, NPR pricing, English/Nepali copy, responsive catalogue and filters, keyboard interactions, cart and five simulated payment paths in the browser suites. Fixed untranslated sold-out label, made cart failures recoverable and filled empty related-product sections with matching collection pieces. |
+| Phase 3 | Local migrations, repeatable seed/reset, role and ownership enforcement, password hashing/session rotation, profile and photo storage, transactional inventory, DB persistence across a Next.js restart. Future wishlist, wardrobe, review and try-on tables are prepared, not implemented UIs.                                                                |
 
 ## Corrected edge cases
 
@@ -26,6 +26,11 @@ This review applies to the merged Phase 3 baseline, not the archived cloud integ
   inventory rollback, exact confirmation IDs and a shared-browser account switch.
 
 ## Verification
+
+Visually reviewed the preceding merged baseline’s 25 responsive Chromium screenshots
+(home, product, catalogue, cart, checkout, sign-in and registration). The review
+found an empty related-product section for Dhaka Topi; the section now falls back
+to products sharing its collections and hides when there are no matches.
 
 The root `pnpm check`, `pnpm check:legacy`, fresh setup/reset and the CI
 workflow are the acceptance gates. The CI run attached to the review PR is
