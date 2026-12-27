@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { PackageCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getLocalOrders, paymentLabel, type LocalOrder } from "@/lib/local-orders";
+import { paymentLabel, type LocalOrder } from "@/lib/local-orders";
+import { localApi } from "@/lib/local-api";
 import { useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
 
 export default function OrdersPage() {
@@ -12,15 +13,24 @@ export default function OrdersPage() {
     status = useOrderText();
   const [orders, setOrders] = useState<LocalOrder[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
-    setOrders(getLocalOrders());
-    setLoaded(true);
+    localApi<{ orders: LocalOrder[] }>("orders")
+      .then((data) => setOrders(data.orders))
+      .catch((error) => setError(error.message))
+      .finally(() => setLoaded(true));
   }, []);
+  if (error)
+    return (
+      <p role="alert" className="clo-wrap py-20">
+        {error}
+      </p>
+    );
   if (!loaded)
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-8">
         <p className="text-xs font-bold uppercase text-[#b61f32]">
-          {t("Stored in this browser", "यही ब्राउजरमा सुरक्षित")}
+          {t("Stored in your local account", "तपाईंको स्थानीय खातामा सुरक्षित")}
         </p>
         <h1 className="mt-2 font-display text-4xl">{t("Your orders", "तपाईंका अर्डर")}</h1>
         <p className="mt-8 text-sm text-neutral-500">
@@ -31,7 +41,7 @@ export default function OrdersPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-8">
       <p className="text-xs font-bold uppercase text-[#b61f32]">
-        {t("Stored in this browser", "यही ब्राउजरमा सुरक्षित")}
+        {t("Stored in your local account", "तपाईंको स्थानीय खातामा सुरक्षित")}
       </p>
       <h1 className="mt-2 font-display text-4xl">{t("Your orders", "तपाईंका अर्डर")}</h1>
       {orders.length === 0 ? (

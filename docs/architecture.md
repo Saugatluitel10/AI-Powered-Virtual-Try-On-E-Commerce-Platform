@@ -1,22 +1,21 @@
-# Architecture and Phase 1 scope
+# Architecture — local SQLite edition
 
 ## Supported local experience
 
 `pnpm dev` and `pnpm build` target `apps/web`. Next.js serves the application,
-local product images, and the optional browser Pose Lab. It requires neither
-an API server nor an external database. The current browser storage is a demo
-implementation, not an account security boundary.
+local product images, and the optional browser Pose Lab. It requires neither a separate API server nor an external database. Local Next.js
+route handlers use Prisma 7.8 and SQLite.
 
 | Area | Current implementation | Future phase |
 |---|---|---|
-| Account | Salted browser-local password hashes and session | Phase 3: server session and SQLite users |
-| Product catalogue | Local TypeScript fixtures and bundled images | Phase 3: seeded products/variants |
-| Cart and orders | Browser-local state and simulated payment | Phases 3 and 6: per-user data, stock, orders |
+| Account | bcrypt password hashes and opaque server sessions | Phase 7: user administration |
+| Product catalogue | SQLite products, categories, variants and bundled local images | Phase 7: catalogue management |
+| Cart and orders | Account-owned SQLite cart/order/payment, transactional stock and simulated payment | Phase 6: expanded order workflows |
 | Style Match | Pixel colour analysis and deterministic product scoring | Phase 5: richer ranking and size guidance |
 | Pose Lab | Optional real MediaPipe on-device inference and image-pixel torso geometry | Phase 4: garment fitting |
-| Admin | Existing legacy screens, redirected in demo | Phase 7: connected local admin |
+| Admin | Role-guarded read-only overview at /local-admin; legacy routes redirected | Phase 7: full CRUD |
 
-## Planned local architecture (not implemented yet)
+## Local architecture
 
 ```
 Browser (Next.js UI)
@@ -28,13 +27,18 @@ Browser (Next.js UI)
             + private local image storage
 ```
 
-In Phase 3 create a separate SQLite schema and migrations for the supported
-application (e.g. `apps/web/prisma/`), using a tested Prisma version and SQLite
-driver adapter. Keep the old PostgreSQL schema as reference. Persist only
-necessary personal data, use server-side authorisation, and seed/reset using
-fictional data. Do not silently merge the existing browser-wide cart/order
-data into a new account. Port legacy API business rules and tested UI
-components deliberately rather than enabling old routes wholesale.
+Phase 3 introduced separate SQLite schema and migrations under
+`apps/web/prisma/`. The legacy PostgreSQL schema remains reference-only.
+The Next.js API enforces session and ownership checks for every private
+route; server checkout takes only delivery details, payment method and a
+request ID, derives totals from the database, and atomically updates stock,
+creates order/payment snapshots and clears the user's cart. The browser
+holds only transient UI state; no legacy browser-wide records are imported.
+Profile images are private local BLOBs; public product images remain bundled.
+
+See [Phase 3 database design](phase-3-database.md) for schema, routes and
+verification. Future entities exist as tables but are not exposed until
+their respective implementation phases.
 
 The Pose Lab uses a pinned official MediaPipe Tasks Vision runtime and Pose
 Landmarker Lite model. The one-time optional setup places runtime, WASM files,
@@ -55,7 +59,7 @@ the implementation phase reconnects them to the local persistence layer:
 | /admin, /dashboard, /brand, /developers | Legacy Supabase/Express auth, SaaS and portal | 7 (local admin only) |
 | /upload, /analysis, /try-on/history, /embed/tryon | Legacy cloud image/AI sessions | 4 |
 | /wardrobe, /wishlist | Legacy API-backed state | 6 |
-| /profile, /settings, /notifications, /onboarding | Legacy user API, email/quiz | 3/5/6 |
+| /settings, /notifications, /onboarding | Legacy user API, email/quiz | 3/5/6 |
 | /orders/[id], /checkout/esewa, /checkout/khalti, /checkout/stripe | Legacy order and real-payment routes | 6 |
 | /auth/callback, /verify-email | Legacy hosted authentication | 3 (local sessions) |
 

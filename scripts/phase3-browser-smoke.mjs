@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+import { unlink } from "node:fs/promises";
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const base = new URL(process.env.SMOKE_URL || "http://127.0.0.1:3000");
+const stateFile = process.env.PHASE3_STATE_FILE;
+if (!stateFile) throw new Error("Set PHASE3_STATE_FILE to a private temporary file.");
+const browser = await chromium.launch();
+const context = await browser.newContext({
+  serviceWorkers: "block",
+  ...(process.argv.includes("--verify-restart") ? { storageState: stateFile } : {}),
+});
+const page = await context.newPage();
+page.setDefaultTimeout(30_000);
+const go = async (path) => assert.ok((await page.goto(new URL(path, base).href))?.ok());
+try {
+  if (process.argv.includes("--verify-restart")) {
+    // Same cookie, new server process and browser context.
+    const data = await context.request.get(new URL("/api/auth/session", base).href);
+    assert.equal((await data.json()).user.email, "phase3-a@example.test");
+    const cart = await context.request.get(new URL("/api/cart", base).href);
+    assert.equal((await cart.json()).items[0].productId, "demo-2");
+    const orders = await context.request.get(new URL("/api/orders", base).href);
+    assert.equal((await orders.json()).orders.length, 1);
+    await go("/profile");
+    await page.getByRole("heading", { name: "Your profile" }).waitFor();
+    assert.equal(await page.getByLabel("Full name").inputValue(), "Phase Three Edited");
+    await unlink(stateFile);
+    console.log(
+      "PASS: session, profile, cart and orders persisted across actual Next.js server restart.",
+    );
+  } else {
+    await go("/signup");
+    await page.getByLabel("Full name").fill("Phase Three A");
+    await page.getByLabel("Email").fill("phase3-a@example.test");
+    await page.getByLabel("Password", { exact: true }).fill("TestPass123");
+    await page.getByLabel("Confirm password").fill("TestPass123");
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await page.waitForURL("**/shop");
+    await go("/profile");
+    await page.getByLabel("Full name").fill("Phase Three Edited");
+    await page.getByLabel("Phone").fill("9800000000");
+    await page.getByLabel("Address").fill("Demo Address");
+    await page.getByRole("button", { name: "Save profile" }).click();
+    await page.getByText("Profile saved.").waitFor();
+    await page.getByLabel("Current password").fill("TestPass123");
+    await page.getByLabel("New password").fill("NewPass123");
+    await page.getByRole("button", { name: "Change password", exact: true }).click();
+    await page.getByText("Password changed. Other sessions signed out.").waitFor();
+    await go("/shop/demo-1");
+    await page.getByRole("button", { name: "M", exact: true }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await page.getByRole("button", { name: "Added to cart" }).waitFor();
+    await go("/checkout");
+    assert.equal(await page.getByLabel("Full name").inputValue(), "Phase Three Edited");
+    await page.getByRole("button", { name: /Cash on Delivery Demo/i }).click();
+    await page.getByRole("button", { name: "Confirm order", exact: true }).click();
+    await page.getByRole("heading", { name: "Thank you for your order." }).waitFor();
+    const order = (await (await context.request.get(new URL("/api/orders", base).href)).json())
+      .orders[0];
+    await go("/shop/demo-2");
+    await page.getByRole("button", { name: "M", exact: true }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await page.getByRole("button", { name: "Added to cart" }).waitFor();
+    await context.storageState({ path: stateFile });
+    // Register and use second customer in a separate browsing context.
+    const second = await browser.newContext();
+    const reg = await second.request.post(new URL("/api/auth/register", base).href, {
+      data: { name: "Phase Three B", email: "phase3-b@example.test", password: "TestPass123" },
+    });
+    assert.equal(reg.status(), 201);
+    assert.deepEqual(
+      (await (await second.request.get(new URL("/api/cart", base).href)).json()).items,
+      [],
+    );
+    assert.deepEqual(
+      (await (await second.request.get(new URL("/api/orders", base).href)).json()).orders,
+      [],
+    );
+    assert.equal(
+      (await second.request.get(new URL("/api/orders?id=" + order.id, base).href)).status(),
+      404,
+    );
+    assert.equal(
+      (await second.request.get(new URL("/api/admin/summary", base).href)).status(),
+      403,
+    );
+    await second.close();
+    const admin = await browser.newContext();
+    const adminPage = await admin.newPage();
+    await adminPage.goto(new URL("/login", base).href);
+    await adminPage.getByLabel("Email").fill("admin@prashna.clo");
+    await adminPage.getByLabel("Password").fill("Admin@123");
+    await adminPage.getByRole("button", { name: "Sign in", exact: true }).click();
+    await adminPage.waitForURL(base.href);
+    await adminPage.goto(new URL("/local-admin", base).href);
+    await adminPage.getByRole("heading", { name: "Local admin overview" }).waitFor();
+    await admin.close();
+    console.log(
+      "PASS: registration, profile edit, password rotation, local checkout, account isolation and administrator overview.",
+    );
+  }
+} finally {
+  await browser.close();
+}

@@ -45,7 +45,9 @@ try {
     await page.getByLabel("Phone").fill("९८००००००००");
     await page.getByLabel("Street address").fill("Demo Street");
     await page.getByLabel("City").fill("Lalitpur");
-    const method = page.locator("button[aria-pressed]").filter({ hasText: new RegExp("^" + label) });
+    const method = page
+      .locator("button[aria-pressed]")
+      .filter({ hasText: new RegExp("^" + label) });
     await method.click();
     if (id === "khalti") {
       await page.getByRole("button", { name: "नेपाली", exact: true }).click();
@@ -79,8 +81,8 @@ try {
     }
     await page.waitForURL("**/checkout/confirmation");
     await page.getByRole("heading", { name: "Thank you for your order." }).waitFor();
-    const order = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem("prashna-current-order")),
+    const order = await page.evaluate(
+      async () => (await (await fetch("/api/orders")).json()).orders[0],
     );
     assert.equal(order.paymentMethod, id);
     assert.equal(order.paymentStatus, id === "cod" ? "Payment on delivery" : "Demo paid");
@@ -99,13 +101,11 @@ try {
     await page.getByText(new RegExp(label + " · ")).waitFor();
   }
   await go("/stylist");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "invalid.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("not an image"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "invalid.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("not an image"),
+  });
   await page.getByRole("alert").filter({ hasText: "Choose a JPG, PNG, or WebP image." }).waitFor();
   await page.locator("input[type=file]").setInputFiles(process.env.POSE_FIXTURE);
   await page.getByAltText("Selected for style analysis").waitFor();

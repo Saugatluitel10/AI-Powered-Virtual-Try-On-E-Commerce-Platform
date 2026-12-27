@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getCurrentOrder, paymentLabel, type LocalOrder } from "@/lib/local-orders";
+import { paymentLabel, type LocalOrder } from "@/lib/local-orders";
+import { localApi } from "@/lib/local-api";
 import { useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
 
 export default function ConfirmationPage() {
@@ -13,10 +14,19 @@ export default function ConfirmationPage() {
     status = useOrderText();
   const [order, setOrder] = useState<LocalOrder | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
-    setOrder(getCurrentOrder());
-    setLoaded(true);
+    localApi<{ orders: LocalOrder[] }>("orders")
+      .then((data) => setOrder(data.orders[0] ?? null))
+      .catch((error) => setError(error.message))
+      .finally(() => setLoaded(true));
   }, []);
+  if (error)
+    return (
+      <p role="alert" className="clo-wrap py-20">
+        {error}
+      </p>
+    );
   if (!loaded)
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">

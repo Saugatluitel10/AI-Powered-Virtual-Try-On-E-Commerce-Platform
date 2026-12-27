@@ -29,6 +29,7 @@ jobs:
       - run: pnpm type-check
       - run: pnpm --filter frontend test
       - run: pnpm test:pose
+      - run: pnpm db:setup
       - run: pnpm pose:setup
       - run: pnpm pose:check
       - run: pnpm build
@@ -40,13 +41,22 @@ jobs:
       - name: Verify local shopping and real MediaPipe inference
         run: |
           curl --fail --location --retry 3 --max-time 60 https://storage.googleapis.com/mediapipe-assets/pose.jpg -o "$RUNNER_TEMP/pose.jpg"
-          pnpm --filter frontend start --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/prashna-server.log" 2>&1 &
+          (cd apps/web && exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000) > "$RUNNER_TEMP/prashna-server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; cat "$RUNNER_TEMP/prashna-server.log"' EXIT
           timeout 60 bash -c 'until curl -fsS http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs" POSE_FIXTURE="$RUNNER_TEMP/pose.jpg" node scripts/phase1-browser-smoke.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs" SCREENSHOT_DIR="$RUNNER_TEMP/phase2-screenshots" node scripts/phase2-browser-smoke.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs" POSE_FIXTURE="$RUNNER_TEMP/pose.jpg" node scripts/phase12-review-smoke.mjs
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/phase1-playwright/node_modules/playwright/index.mjs"
+          export PHASE3_STATE_FILE="$RUNNER_TEMP/prashna-phase3-session.json"
+          node scripts/phase3-browser-smoke.mjs
+          kill "$server"
+          wait "$server" || true
+          (cd apps/web && exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000) >> "$RUNNER_TEMP/prashna-server.log" 2>&1 &
+          server=$!
+          timeout 60 bash -c 'until curl -fsS http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
+          node scripts/phase3-browser-smoke.mjs --verify-restart
       - name: Upload responsive storefront screenshots
         if: always()
         uses: actions/upload-artifact@v4

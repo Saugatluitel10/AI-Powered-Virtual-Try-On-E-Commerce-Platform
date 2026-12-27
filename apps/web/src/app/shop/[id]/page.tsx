@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Check, ShoppingBag } from "lucide-react";
 import { useState } from "react";
-import { DEMO_PRODUCTS } from "@/data/demo-products";
+import { useCatalogue } from "@/lib/catalogue-context";
 import { COLLECTIONS } from "@/data/collections";
 import { useCartStore } from "@/store/cartStore";
 import ProductCard from "@/components/catalog/ProductCard";
 import { EmptyState } from "@/components/ui/storefront";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 export default function ProductPage() {
+  const catalogue = useCatalogue();
   const { id } = useParams<{ id: string }>(),
     t = useCopy(),
     p = useProductText();
-  const product = DEMO_PRODUCTS.find((item) => item.id === id || item.slug === id);
+  const cartError = useCartStore((s) => s.error);
+  const busy = useCartStore((s) => s.isLoading);
+  const product = catalogue.find((item) => item.id === id || item.slug === id);
   const [size, setSize] = useState(""),
     [added, setAdded] = useState(false);
   const addItem = useCartStore((s) => s.addItem);
@@ -33,9 +36,9 @@ export default function ProductPage() {
     : product.sizes.length === 1
       ? product.sizes[0]
       : "";
-  const related = DEMO_PRODUCTS.filter(
-    (item) => item.id !== product.id && item.garmentType === product.garmentType,
-  ).slice(0, 4);
+  const related = catalogue
+    .filter((item) => item.id !== product.id && item.garmentType === product.garmentType)
+    .slice(0, 4);
   return (
     <div className="clo-wrap py-8 sm:py-12">
       <Link href="/shop" className="mb-6 inline-flex items-center gap-2 text-sm text-[#806038]">
@@ -96,9 +99,9 @@ export default function ProductPage() {
             </div>
           </div>
           <button
-            disabled={!selectedSize}
-            onClick={() => {
-              addItem({
+            disabled={!selectedSize || busy}
+            onClick={async () => {
+              const ok = await addItem({
                 productId: product.id,
                 productName: product.name,
                 productImage: product.primaryImageUrl,
@@ -108,6 +111,7 @@ export default function ProductPage() {
                 unitPrice: product.price,
                 currency: product.currency,
               });
+              if (!ok) return;
               setAdded(true);
               setTimeout(() => setAdded(false), 1800);
             }}
@@ -127,6 +131,11 @@ export default function ProductPage() {
               </>
             )}
           </button>
+          {cartError && (
+            <p role="alert" className="mt-3 text-sm text-red-700">
+              {cartError}
+            </p>
+          )}
           <p role="status" className="sr-only">
             {added ? t("Added to cart", "कार्टमा थपियो") : ""}
           </p>

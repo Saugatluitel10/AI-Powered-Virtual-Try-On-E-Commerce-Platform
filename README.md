@@ -2,8 +2,8 @@
 
 A zero-cost, local-first Nepali fashion e-commerce Bachelor's final-year
 project. The supported edition is a **local demonstration**, not a live store:
-products and images are bundled, accounts and shopping data use browser
-storage, and online payments are simulations.
+the catalogue, accounts, carts, inventory and orders live in a local SQLite
+database; images are bundled locally and online payments are simulations.
 
 ## Requirements
 
@@ -13,7 +13,9 @@ storage, and online payments are simulations.
   uses Chromium; Firefox and Safari have not been independently verified.
 - Around 2 GB free disk space for dependencies.
 - Internet access only for the initial dependency install and optional MediaPipe
-  asset setup. No service subscription, API key, database, or GPU is required.
+  asset setup. No service subscription, API key, external database server, or GPU is required.
+- Native SQLite adapter: install a C/C++ build toolchain (Xcode Command Line Tools,
+  Linux build-essential, or Windows C++ build tools) if the prebuilt binary is unavailable.
 
 ## Install and run
 
@@ -31,12 +33,13 @@ node --version
 pnpm --version
 
 pnpm install --frozen-lockfile
+pnpm db:setup
 pnpm dev
 ```
 
 If Corepack is unavailable, install pnpm 11.9.0 using its official installation
 instructions. Open [http://localhost:3000](http://localhost:3000).
-No `.env` file, API service or database migration is needed for shopping.
+No `.env` file or separate API service is required. `db:setup` generates the Prisma client, applies committed SQLite migrations and seeds the catalogue.
 For the production build:
 
 ```bash
@@ -47,16 +50,49 @@ pnpm --filter frontend start
 The build uses Webpack to avoid requiring Turbopack's internal development
 worker ports in restricted build environments.
 
-### Demo account
+### Demo accounts
 
-- Email: `demo@prashna.clo`
-- Password: `Demo@123`
+| Role | Email | Password |
+|---|---|---|
+| Customer | `demo@prashna.clo` | `Demo@123` |
+| Administrator | `admin@prashna.clo` | `Admin@123` |
 
-Registration also works locally. Passwords use salted PBKDF2-SHA-256 hashes;
-this is an academic browser-only account system, not server-side access
-control. Accounts do not sync across browsers. Cart and order storage are
-currently browser-wide; Phase 3 will make them account-specific. Use only
-fictional data; signing out does not remove stored data.
+Use fictional details only. Registration always creates a customer. The
+administrator can access a read-only overview from Profile; full admin CRUD
+is Phase 7. Passwords use bcrypt (cost 12). Server-issued opaque session
+cookies are HttpOnly, SameSite=Strict, expire after seven days, and are
+Secure on HTTPS. Only token hashes are stored in SQLite. Logout revokes the
+session; changing a password revokes prior sessions. This is a local academic
+demo, not a hardened public-hosting environment.
+
+### Database commands and privacy
+
+```bash
+pnpm db:generate   # generate Prisma client
+pnpm db:migrate    # apply committed migrations (non-destructive)
+pnpm db:seed       # repeatable catalogue/account seed; keeps stock/passwords
+pnpm db:setup      # generate + migrate + seed
+pnpm db:reset      # DESTRUCTIVE: reset database and reseed fictional demo data
+```
+
+The default database is `apps/web/.local/prashna.sqlite` (ignored by Git).
+To use a separate database, set `PRASHNA_DATA_DIR` to an absolute local
+directory for both the setup commands and application process. Do not reuse
+the legacy PostgreSQL `DATABASE_URL`. No cloud services are invoked.
+
+- Profile allows editing delivery details, changing password, and uploading
+  or removing a private JPEG/PNG/WebP photo (2 MB maximum). Photos are stored
+  as SQLite BLOBs and served only to the authenticated owner.
+- Profile account deletion requires the password and removes the account and
+  its dependent records from the active database. Backups and SQLite disk
+  remnants may retain information; for a full demo reset stop the server,
+  remove private backups and reset/delete the local database.
+- Phase 2 browser accounts/orders are intentionally not imported because they
+  were browser-wide and have no trustworthy ownership. Clear old site data
+  manually if desired; clearing cookies does not delete the SQLite database.
+- To back up, stop the server and copy the private data directory. Never commit
+  the database or share it with personal photos or credentials.
+- See [Phase 3 design and verification](docs/phase-3-database.md).
 
 ### Core features
 
@@ -123,7 +159,7 @@ and outstanding acceptance checks.
 ```bash
 pnpm lint          # frontend ESLint
 pnpm type-check    # frontend TypeScript
-pnpm test          # frontend tests, legacy backend mock tests and pose geometry
+pnpm test          # frontend and temporary SQLite integration tests, legacy mock tests and pose geometry
 pnpm build         # frontend production build
 pnpm check         # all of the above
 pnpm check:legacy  # legacy backend/package TypeScript checks and SDK/embed builds
@@ -148,6 +184,9 @@ triggered. It also downloads the optional pinned assets and runs actual MediaPip
 inference and responsive Chromium shopping acceptance. The Phase 1–2 review
 adds regression coverage for the remaining simulated payment options, checkout
 language-switch state, size selection and Style Match upload/camera capture.
+Phase 3 tests migrate and seed a temporary SQLite database, exercise authentication,
+permissions, data isolation, and restart persistence. The browser workflow
+also restarts the Next.js server against the same database.
 See the [review and demo checklist](docs/phase-1-2-review.md) and
 [GitHub Actions](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions)
 for results on the current revision.
@@ -161,12 +200,11 @@ pnpm --filter frontend exec next dev --hostname 0.0.0.0 --port 3000
 ```
 
 On a device connected to the same Wi-Fi, the displayed network IP can be
-used to access the server. However, camera access **and Web Crypto used by
-local authentication** require a secure browser context. Plain HTTP on a
+used to access the server. However, camera access and browser cryptography require a secure browser context. Plain HTTP on a
 LAN IP may fail. For a reliable demo use localhost on the laptop, or set up
 a trusted local HTTPS address on the other device; do not weaken browser
 security or send passwords or photographs over insecure connections.
-Accounts and data are browser-specific. The image-upload option is available
+Accounts are stored on the local server and sessions are browser-specific. The image-upload option is available
 when camera capture is unavailable.
 
 If port 3000 is already used, run:
@@ -188,15 +226,15 @@ pnpm --filter frontend exec next dev --port 3001
 | 7 — Local administration | Catalogue, inventory, order and user management |
 | 8 — Final demo | End-to-end acceptance, evaluation, project documentation and presentation |
 
-Phase 1 and Phase 2 have been merged. The review is a pre-Phase-3 quality gate;
-future phases are planned, not implemented features. The final demonstration
+Phases 1–2 are merged; Phase 3 introduces the local database. The remaining
+phases are planned, not implemented features. The final demonstration
 must distinguish garment overlay from photorealistic try-on, and simulated
 payments from real payment integrations.
 
 ## Architecture / future phases
 
 Read [docs/architecture.md](docs/architecture.md) for the current architecture,
-planned SQLite persistence, MediaPipe/Canvas strategy, and inventory of
+SQLite persistence, MediaPipe/Canvas strategy, and inventory of
 disconnected features. The older Express, FastAPI and SDK/embed implementations
 remain available for reuse. Historical cloud configuration is in
 [docs/legacy/](docs/legacy/README.md). It should not be used to run the demo.
@@ -204,8 +242,9 @@ remain available for reuse. Historical cloud configuration is in
 ## Troubleshooting
 
 - If install fails, verify Node/pnpm versions and retry with the committed lockfile.
-- If private/browser-local data disappears, check that the same browser profile
-  and origin are being used. Clear site data to reset the demo.
+- If the local database is unavailable, run `pnpm db:setup` and check the
+  data directory and permissions. Sign in with the same account; clearing
+  browser storage will not reset shopping data.
 - If camera permission is denied, use Upload Photo or enable permission on a
   localhost/trusted HTTPS origin.
 - If Pose Lab cannot load the model, run `pnpm pose:setup`, then `pnpm pose:check`.

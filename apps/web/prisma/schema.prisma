@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/local-prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+model User {
+  id           String         @id @default(uuid())
+  email        String         @unique
+  name         String
+  passwordHash String
+  role         Role           @default(CUSTOMER)
+  phone        String         @default("")
+  address      String         @default("")
+  city         String         @default("Kathmandu")
+  avatar       Bytes?
+  avatarType   String?
+  createdAt    DateTime       @default(now())
+  sessions     Session[]
+  cart         Cart?
+  orders       Order[]
+  bodyProfile  BodyProfile?
+  tryOns       TryOnSession[]
+  wishlist     WishlistItem[]
+  wardrobe     WardrobeItem[]
+  reviews      Review[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id       String    @id
+  name     String
+  products Product[]
+}
+
+model Product {
+  id                String         @id
+  slug              String         @unique
+  name              String
+  nameNe            String?
+  description       String
+  descriptionNe     String?
+  price             Int
+  currency          String         @default("NPR")
+  gender            String?
+  categoryId        String
+  category          Category       @relation(fields: [categoryId], references: [id])
+  brandName         String?
+  brandId           String
+  color             String
+  colors            Json
+  style             String
+  images            Json
+  primaryImageUrl   String?
+  suitableBodyTypes Json
+  isTryonEnabled    Boolean
+  collections       Json
+  displayOrder      Int
+  createdAt         DateTime
+  variants          Variant[]
+  tryOns            TryOnSession[]
+  wishlist          WishlistItem[]
+  wardrobe          WardrobeItem[]
+  reviews           Review[]
+}
+
+model Variant {
+  id        String     @id @default(uuid())
+  productId String
+  size      String
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory Inventory?
+  cartItems CartItem[]
+
+  @@unique([productId, size])
+}
+
+model Inventory {
+  variantId String  @id
+  quantity  Int
+  variant   Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+model Cart {
+  id     String     @id @default(uuid())
+  userId String     @unique
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items  CartItem[]
+}
+
+model CartItem {
+  cartId    String
+  variantId String
+  quantity  Int
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant   Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@id([cartId, variantId])
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  userId      String
+  requestId   String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName    String
+  phone       String
+  address     String
+  city        String
+  subtotal    Int
+  deliveryFee Int
+  total       Int
+  status      String      @default("Confirmed")
+  createdAt   DateTime    @default(now())
+  items       OrderItem[]
+  payment     Payment?
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id           String  @id @default(uuid())
+  orderId      String
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  productName  String
+  productImage String?
+  brandName    String?
+  size         String
+  quantity     Int
+  unitPrice    Int
+  currency     String
+}
+
+model Payment {
+  orderId       String  @id
+  order         Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method        String
+  status        String
+  amount        Int
+  transactionId String? @unique
+  simulated     Boolean @default(true)
+}
+
+model BodyProfile {
+  userId          String   @id
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  heightCm        Float?
+  bustCm          Float?
+  waistCm         Float?
+  hipsCm          Float?
+  shoulderWidthCm Float?
+  updatedAt       DateTime @updatedAt
+}
+
+model TryOnSession {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  status    String   @default("pending")
+  result    Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model WishlistItem {
+  userId    String
+  productId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, productId])
+}
+
+model WardrobeItem {
+  id        String  @id @default(uuid())
+  userId    String
+  productId String
+  size      String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}

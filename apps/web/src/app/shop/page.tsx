@@ -5,17 +5,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "@/components/catalog/ProductCard";
 import { EmptyState } from "@/components/ui/storefront";
-import { DEMO_PRODUCTS } from "@/data/demo-products";
+import { useCatalogue } from "@/lib/catalogue-context";
 import { COLLECTIONS } from "@/data/collections";
 import { filterAndSortProducts, type CatalogSort } from "@/lib/catalog";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 const unique = (values: (string | null)[]) =>
   Array.from(new Set(values.filter((v): v is string => !!v))).sort();
-const categories = unique(DEMO_PRODUCTS.map((p) => p.garmentType)),
-  colors = unique(DEMO_PRODUCTS.map((p) => p.color)),
-  styles = unique(DEMO_PRODUCTS.map((p) => p.style));
-const sizes = unique(DEMO_PRODUCTS.flatMap((p) => p.sizes));
 export default function ShopPage() {
+  const catalogue = useCatalogue();
+  const categories = unique(catalogue.map((p) => p.garmentType)),
+    colors = unique(catalogue.map((p) => p.color)),
+    styles = unique(catalogue.map((p) => p.style));
+  const sizes = unique(catalogue.flatMap((p) => p.sizes));
+
   const t = useCopy(),
     p = useProductText(),
     params = useSearchParams(),
@@ -44,7 +46,7 @@ export default function ShopPage() {
   const products = useMemo(
     () =>
       filterAndSortProducts(
-        DEMO_PRODUCTS,
+        catalogue,
         {
           query,
           category,
@@ -57,7 +59,7 @@ export default function ShopPage() {
         },
         sort,
       ),
-    [query, category, gender, color, size, style, maxPrice, collection, sort],
+    [catalogue, query, category, gender, color, size, style, maxPrice, collection, sort],
   );
   const active =
     [query, category, gender, color, size, style].filter(Boolean).length +

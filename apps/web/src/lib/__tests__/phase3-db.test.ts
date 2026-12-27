@@ -1,0 +1,289 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { NextRequest } from "next/server";
+
+test("Phase 3 local database migrations, authentication and isolation", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "prashna-test-"));
+  process.env.PRASHNA_DATA_DIR = directory;
+  const run = (args: string[]) => {
+    const result = spawnSync(process.execPath, args, {
+      cwd: process.cwd(),
+      env: process.env,
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+  };
+  run(["node_modules/prisma/build/index.js", "migrate", "deploy"]);
+  run(["node_modules/prisma/build/index.js", "migrate", "deploy"]);
+  run(["--import", "tsx", "prisma/seed.ts"]);
+  run(["--import", "tsx", "prisma/seed.ts"]);
+  const { db, createDatabase } = await import("../server/db");
+  const login = await import("../../app/api/auth/login/route");
+  const register = await import("../../app/api/auth/register/route");
+  const logout = await import("../../app/api/auth/logout/route");
+  const session = await import("../../app/api/auth/session/route");
+  const products = await import("../../app/api/products/route");
+  const cart = await import("../../app/api/cart/route");
+  const orders = await import("../../app/api/orders/route");
+  const profile = await import("../../app/api/profile/route");
+  const password = await import("../../app/api/profile/password/route");
+  const avatar = await import("../../app/api/profile/avatar/route");
+  const admin = await import("../../app/api/admin/summary/route");
+  type Handler = (request: NextRequest) => Promise<Response>;
+  const call = async (
+    fn: Handler,
+    path: string,
+    method = "GET",
+    cookie = "",
+    data?: unknown,
+    origin = "http://localhost:3000",
+  ) => {
+    const res = await fn(
+      new NextRequest("http://localhost:3000/api/" + path, {
+        method,
+        headers: {
+          cookie,
+          origin,
+          ...(data === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+      }),
+    );
+    return {
+      res,
+      data: await res.json(),
+      cookie: res.headers.get("set-cookie")?.split(";")[0] ?? "",
+    };
+  };
+  const log = (email: string, pass: string) =>
+    call(login.POST, "auth/login", "POST", "", { email, password: pass });
+  let a = "",
+    b = "",
+    administrator = "",
+    orderId = "";
+  try {
+    await t.test(
+      "fresh migration and idempotent seed preserve catalogue and demo roles",
+      async () => {
+        assert.equal(await db.product.count(), 34);
+        assert.equal(await db.user.count(), 2);
+        assert.ok((await db.inventory.count()) > 34);
+        const response = await call(products.GET, "products");
+        assert.equal(response.data.products.length, 34);
+        assert.equal(response.data.products[0].id, "demo-1");
+      },
+    );
+    await t.test("server registration normalizes address and prevents role injection", async () => {
+      const attempt = await call(register.POST, "auth/register", "POST", "", {
+        email: "intruder@example.test",
+        name: "Intruder",
+        password: "TestPass123",
+        role: "ADMIN",
+      });
+      assert.equal(attempt.res.status, 400);
+      const one = await call(register.POST, "auth/register", "POST", "", {
+        email: " FIRST@EXAMPLE.TEST ",
+        name: "First Shopper",
+        password: "TestPass123",
+      });
+      assert.equal(one.res.status, 201);
+      a = one.cookie;
+      assert.equal(one.data.user.role, "CUSTOMER");
+      assert.equal(one.data.user.email, "first@example.test");
+      assert.match(one.res.headers.get("set-cookie")!, /HttpOnly/i);
+      assert.match(one.res.headers.get("set-cookie")!, /SameSite=strict/i);
+      const stored = await db.user.findUniqueOrThrow({ where: { email: "first@example.test" } });
+      assert.match(stored.passwordHash, /^\$2[aby]\$12\$/);
+      assert.ok(!JSON.stringify(one.data).includes("passwordHash"));
+      const duplicate = await call(register.POST, "auth/register", "POST", "", {
+        email: "first@example.test",
+        name: "Other",
+        password: "TestPass123",
+      });
+      assert.equal(duplicate.res.status, 409);
+      b = (
+        await call(register.POST, "auth/register", "POST", "", {
+          email: "second@example.test",
+          name: "Second Shopper",
+          password: "TestPass123",
+        })
+      ).cookie;
+    });
+    await t.test(
+      "reject anonymous, wrong password, expired and cross-origin requests; enforce admin role",
+      async () => {
+        assert.equal((await call(cart.GET, "cart")).res.status, 401);
+        assert.equal((await log("first@example.test", "wrong")).res.status, 401);
+        administrator = (await log("admin@prashna.clo", "Admin@123")).cookie;
+        assert.ok(administrator);
+        assert.equal((await call(admin.GET, "admin/summary", "GET", a)).res.status, 403);
+        assert.equal(
+          (await call(admin.GET, "admin/summary", "GET", administrator)).res.status,
+          200,
+        );
+        assert.equal(
+          (
+            await call(
+              cart.POST,
+              "cart",
+              "POST",
+              a,
+              { action: "add", productId: "demo-1", size: "M", quantity: 1 },
+              "https://other.example",
+            )
+          ).res.status,
+          403,
+        );
+        const expired = await log("demo@prashna.clo", "Demo@123");
+        const { createHash } = await import("node:crypto");
+        await db.session.update({
+          where: {
+            tokenHash: createHash("sha256").update(expired.cookie.split("=")[1]).digest("hex"),
+          },
+          data: { expiresAt: new Date(0) },
+        });
+        assert.equal((await call(cart.GET, "cart", "GET", expired.cookie)).res.status, 401);
+      },
+    );
+    await t.test(
+      "cart ownership, quantity validation, server-authoritative prices and transactional stock",
+      async () => {
+        const item = { action: "add", productId: "demo-1", size: "M", quantity: 2 };
+        assert.equal(
+          (await call(cart.POST, "cart", "POST", a, { ...item, unitPrice: 1 })).res.status,
+          400,
+        );
+        assert.equal(
+          (await call(cart.POST, "cart", "POST", a, { ...item, size: "NONE" })).res.status,
+          404,
+        );
+        const added = await call(cart.POST, "cart", "POST", a, item);
+        assert.equal(added.data.items[0].unitPrice, 11999);
+        assert.equal((await call(cart.GET, "cart", "GET", b)).data.items.length, 0);
+        const variant = await db.variant.findUniqueOrThrow({
+          where: { productId_size: { productId: "demo-1", size: "M" } },
+          include: { inventory: true },
+        });
+        const before = variant.inventory!.quantity;
+        const details = {
+          requestId: crypto.randomUUID(),
+          method: "esewa",
+          customer: {
+            fullName: "Fake Shopper",
+            phone: "9800000000",
+            address: "Demo Street",
+            city: "Kathmandu",
+          },
+        };
+        const result = await call(orders.POST, "orders", "POST", a, details);
+        assert.equal(result.res.status, 201);
+        assert.equal(result.data.order.total, 24148);
+        orderId = result.data.order.id;
+        const repeated = await call(orders.POST, "orders", "POST", a, details);
+        assert.equal(repeated.data.order.id, orderId);
+        assert.equal(
+          (await db.inventory.findUniqueOrThrow({ where: { variantId: variant.id } })).quantity,
+          before - 2,
+        );
+        assert.equal((await call(cart.GET, "cart", "GET", a)).data.items.length, 0);
+        assert.equal((await call(orders.GET, "orders", "GET", b)).data.orders.length, 0);
+        assert.equal((await call(orders.GET, "orders?id=" + orderId, "GET", b)).res.status, 404);
+        assert.equal(
+          (await call(orders.GET, "orders?id=" + orderId, "GET", administrator)).res.status,
+          404,
+        );
+        const reopened = createDatabase();
+        assert.equal(await reopened.order.count({ where: { id: orderId } }), 1);
+        await reopened.$disconnect();
+        // A separate Node process opens the same on-disk SQLite file.
+        run([
+          "--import",
+          "tsx",
+          "-e",
+          `import("./src/lib/server/db.ts").then(async m=>{ const d=m.db??m.default.db; if(await d.order.count({where:{id:"${orderId}"}})!==1) process.exitCode=1; await d.$disconnect(); })`,
+        ]);
+      },
+    );
+    await t.test(
+      "profile and photo access, passwords rotate sessions, logout revokes, deletion cascades",
+      async () => {
+        const saved = await call(profile.PATCH, "profile", "PATCH", a, {
+          name: "Edited Shopper",
+          phone: "9800000000",
+          address: "Demo address",
+          city: "Lalitpur",
+        });
+        assert.equal(saved.data.user.name, "Edited Shopper");
+        assert.equal(
+          (await call(profile.GET, "profile", "GET", b)).data.user.name,
+          "Second Shopper",
+        );
+        assert.equal(
+          (
+            await call(profile.PATCH, "profile", "PATCH", a, {
+              name: "Edited Shopper",
+              phone: "",
+              address: "",
+              city: "",
+              role: "ADMIN",
+            })
+          ).res.status,
+          400,
+        );
+        const bytes = Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aUqkAAAAASUVORK5CYII=",
+          "base64",
+        );
+        const uploaded = await avatar.POST(
+          new NextRequest("http://localhost:3000/api/profile/avatar", {
+            method: "POST",
+            headers: { cookie: a, origin: "http://localhost:3000" },
+            body: bytes,
+          }),
+        );
+        assert.equal(uploaded.status, 200);
+        assert.equal(
+          (
+            await avatar.GET(
+              new NextRequest("http://localhost:3000/api/profile/avatar", {
+                headers: { cookie: b },
+              }),
+            )
+          ).status,
+          404,
+        );
+        const image = await avatar.GET(
+          new NextRequest("http://localhost:3000/api/profile/avatar", { headers: { cookie: a } }),
+        );
+        assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
+        const old = (await log("first@example.test", "TestPass123")).cookie;
+        const changed = await call(password.POST, "profile/password", "POST", a, {
+          currentPassword: "TestPass123",
+          newPassword: "NewPass123",
+        });
+        assert.equal(changed.res.status, 200);
+        assert.equal((await call(session.GET, "auth/session", "GET", old)).data.user, null);
+        a = changed.cookie;
+        assert.equal((await log("first@example.test", "TestPass123")).res.status, 401);
+        assert.equal((await call(logout.POST, "auth/logout", "POST", a, {})).res.status, 200);
+        assert.equal((await call(cart.GET, "cart", "GET", a)).res.status, 401);
+        a = (await log("first@example.test", "NewPass123")).cookie;
+        assert.equal(
+          (await call(profile.DELETE, "profile", "DELETE", a, { password: "NewPass123" })).res
+            .status,
+          200,
+        );
+        assert.equal(await db.order.count({ where: { id: orderId } }), 0);
+        assert.equal(await db.user.count({ where: { email: "first@example.test" } }), 0);
+        assert.equal((await call(session.GET, "auth/session", "GET", a)).data.user, null);
+      },
+    );
+  } finally {
+    await db.$disconnect();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

@@ -27,7 +27,11 @@ export default function LoginPage() {
       setError(t(result.error.message, "लग इन असफल भयो। इमेल र पासवर्ड जाँच गर्नुहोस्।"));
     else {
       const requested = params.get("next");
-      router.push(requested?.startsWith("/") && !requested.startsWith("//") ? requested : "/");
+      router.push(
+        requested?.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")
+          ? requested
+          : "/",
+      );
     }
   }
   return (
@@ -38,8 +42,8 @@ export default function LoginPage() {
       </h1>
       <p className="mt-3 text-sm text-neutral-600">
         {t(
-          "Your account is stored only in this browser.",
-          "तपाईंको खाता यही ब्राउजरमा मात्र सुरक्षित हुन्छ।",
+          "Your account is stored in the local database.",
+          "तपाईंको खाता स्थानीय डाटाबेसमा सुरक्षित हुन्छ।",
         )}
       </p>
       <form onSubmit={submit} className="mt-8 space-y-5">

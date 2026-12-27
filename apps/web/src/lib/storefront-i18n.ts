@@ -1,13 +1,14 @@
 "use client";
 import { useLocale } from "next-intl";
 import type { ProductListItem } from "@/types/product";
-import { DEMO_PRODUCTS } from "@/data/demo-products";
+import { useCatalogue } from "@/lib/catalogue-context";
 
 export function useCopy() {
   const nepali = useLocale() === "ne";
   return (english: string, ne: string) => (nepali ? ne : english);
 }
 export function useProductText() {
+  const catalogue = useCatalogue();
   const t = useCopy();
   return {
     name: (product: Pick<ProductListItem, "name" | "nameNe">) =>
@@ -15,7 +16,7 @@ export function useProductText() {
     description: (product: ProductListItem) =>
       t(product.description, product.descriptionNe || product.description),
     itemName: (id: string, fallback: string) => {
-      const product = DEMO_PRODUCTS.find((p) => p.id === id);
+      const product = catalogue.find((p) => p.id === id);
       return t(fallback, product?.nameNe || fallback);
     },
     date: (date: string) =>
