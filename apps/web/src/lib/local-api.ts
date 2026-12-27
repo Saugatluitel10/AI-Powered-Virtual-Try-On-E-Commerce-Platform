@@ -10,13 +10,25 @@ export class LocalApiError extends Error {
   }
 }
 export const AUTH_CHANGED = "prashna-auth-changed";
-export function broadcastAuthChange() {
+export const CART_CHANGED = "prashna-cart-changed";
+export const CATALOGUE_CHANGED = "prashna-catalogue-changed";
+function broadcast(key: string) {
   // Send only a random invalidation marker, never account information.
   try {
-    localStorage.setItem(AUTH_CHANGED, Date.now() + "-" + Math.random());
+    localStorage.setItem(key, Date.now() + "-" + Math.random());
   } catch {
     /* focus check still works */
   }
+}
+export function broadcastAuthChange() {
+  broadcast(AUTH_CHANGED);
+}
+export function broadcastCartChange() {
+  broadcast(CART_CHANGED);
+}
+export function broadcastCatalogueChange() {
+  broadcast(CATALOGUE_CHANGED);
+  window.dispatchEvent(new Event(CATALOGUE_CHANGED));
 }
 export function accountHeaders(
   accountId = useAuthStore.getState().user?.id,

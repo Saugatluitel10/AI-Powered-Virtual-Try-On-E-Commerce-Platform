@@ -7,9 +7,10 @@ import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 import { localApi, accountHeaders, readLocalResponse, broadcastAuthChange } from "@/lib/local-api";
 import type { LocalUser } from "@/lib/local-auth";
-import { useCopy } from "@/lib/storefront-i18n";
+import { useLocalErrorText, useCopy } from "@/lib/storefront-i18n";
 
 export default function ProfilePage() {
+  const localError = useLocalErrorText();
   const t = useCopy(),
     router = useRouter();
   const { user, setAuth } = useAuthStore();
@@ -98,7 +99,7 @@ export default function ProfilePage() {
       </div>
       {error && (
         <p role="alert" className="mt-4 border border-red-300 bg-red-50 p-3 text-red-800">
-          {error}
+          {localError(error)}
         </p>
       )}
       {message && (

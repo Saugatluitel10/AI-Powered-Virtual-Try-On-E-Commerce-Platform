@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useCopy } from "@/lib/storefront-i18n";
+import { useCopy, useLocalErrorText } from "@/lib/storefront-i18n";
 export default function SignupPage() {
+  const localError = useLocalErrorText();
   const t = useCopy(),
     router = useRouter(),
     { signUp } = useAuth();
@@ -38,7 +39,7 @@ export default function SignupPage() {
     setError("");
     const result = await signUp(form.email, form.password, form.name);
     setLoading(false);
-    if (result.error) setError(t(result.error.message, "खाता बनाउन सकिएन। विवरण जाँच गर्नुहोस्।"));
+    if (result.error) setError(localError(result.error.message));
     else router.push("/shop");
   }
   return (

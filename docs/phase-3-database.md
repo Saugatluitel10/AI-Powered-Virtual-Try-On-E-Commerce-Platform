@@ -62,7 +62,9 @@ the cookies are Secure. Mutation handlers reject cross-origin requests.
 Input schemas reject unexpected ownership, roles and price overrides. Browser
 requests include an expected account ID to prevent stale-tab action on a newly
 signed-in account. The server still authenticates using the HTTP-only cookie.
-JSON and avatar bodies have streaming size limits. Login
+JSON and avatar bodies have streaming size limits. New avatar uploads are
+fully decoded with Sharp (already resolved in the Next.js lockfile), limited to
+20 megapixels, resized to 512 px and re-encoded as metadata-free static WebP. Login
 has a bounded in-process failure throttle, not distributed rate limiting.
 No raw payment credentials are accepted or stored; all methods are simulated.
 
@@ -97,7 +99,10 @@ No browser-only account/cart/order data is automatically imported or erased.
 - Chromium Phase 1/2 regression suite plus server-based payment checks and a
   Phase 3 registration/profile/password/admin/isolation smoke test. The CI
   workflow restarts the actual production server against the same SQLite file
-  and verifies session, user details, cart and order history.
+  and verifies session, user details, cart and order history. The browser suite
+  includes same-account cart synchronization, stale checkout quote rejection
+  and reopening stored receipts. Firefox and WebKit test basic shopping,
+  native cart keyboard dismissal and bilingual order confirmation.
 - Run frozen install, lint, type-check, tests, production build and legacy checks.
 - Refer to the PR and CI run for exact results. The physical webcam and human
   visual/Nepali review remain demo-machine checks.

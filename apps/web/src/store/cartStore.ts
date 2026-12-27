@@ -1,6 +1,11 @@
 "use client";
 import { create } from "zustand";
-import { localApi } from "@/lib/local-api";
+import {
+  localApi,
+  broadcastCartChange,
+  broadcastCatalogueChange,
+  LocalApiError,
+} from "@/lib/local-api";
 
 export interface LocalCartItem {
   productId: string;
@@ -27,6 +32,7 @@ interface CartState {
   getItemCount: () => number;
 }
 let epoch = 0;
+let refreshPending = false;
 export const useCartStore = create<CartState>()((set, get) => {
   async function change(
     action: "add" | "set" | "remove",
@@ -46,12 +52,23 @@ export const useCartStore = create<CartState>()((set, get) => {
       });
       if (generation !== epoch) return false;
       set({ items });
+      broadcastCartChange();
       return true;
     } catch (error) {
-      if (generation === epoch) set({ error: (error as Error).message });
+      if (generation === epoch) {
+        set({ error: (error as Error).message });
+        if (error instanceof LocalApiError && error.status === 409) broadcastCatalogueChange();
+      }
       return false;
     } finally {
-      if (generation === epoch) set({ isLoading: false });
+      if (generation === epoch) finish();
+    }
+  }
+  function finish() {
+    set({ isLoading: false });
+    if (refreshPending) {
+      refreshPending = false;
+      void get().fetchCart();
     }
   }
   return {
@@ -60,6 +77,7 @@ export const useCartStore = create<CartState>()((set, get) => {
     error: "",
     reset: () => {
       epoch++;
+      refreshPending = false;
       set({ items: [], isLoading: false, error: "" });
     },
     addItem: (item) => change("add", item.productId, item.size, item.quantity),
@@ -70,6 +88,10 @@ export const useCartStore = create<CartState>()((set, get) => {
         throw new Error(get().error || "Cart unavailable.");
     },
     fetchCart: async (accountId) => {
+      if (get().isLoading) {
+        refreshPending = true;
+        return;
+      }
       const generation = epoch;
       set({ isLoading: true, error: "" });
       try {
@@ -83,7 +105,7 @@ export const useCartStore = create<CartState>()((set, get) => {
       } catch (error) {
         if (generation === epoch) set({ error: (error as Error).message });
       } finally {
-        if (generation === epoch) set({ isLoading: false });
+        if (generation === epoch) finish();
       }
     },
     getItems: () => get().items,

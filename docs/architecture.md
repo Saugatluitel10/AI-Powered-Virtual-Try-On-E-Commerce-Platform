@@ -35,7 +35,8 @@ and an expected cart quote. The quote detects changed prices or quantities;
 only the database supplies authoritative totals. Checkout atomically updates stock,
 creates order/payment snapshots and clears the user's cart. The browser
 holds only transient UI state; no legacy browser-wide records are imported.
-Profile images are private local BLOBs; public product images remain bundled.
+Profile images are private local BLOBs; new uploads are decoded and re-encoded
+locally as bounded static WebP images, with metadata removed. Public product images remain bundled.
 Private browser requests include an account assertion (not an authentication
 credential), and session changes invalidate other open tabs.
 
@@ -94,6 +95,7 @@ the SDK/widget is not an active local feature.
   optional assets are downloaded, blank-image rejection and local shopping.
   Synthetic landmarks are used only in geometry unit tests.
 - Responsive Chromium storefront and payment/Style Match regression scripts
-  exercise the supported local demo; physical-camera and non-Chromium testing
-  remain manual demo-machine checks.
+  exercise the supported local demo. Firefox and WebKit smoke tests cover
+  shopping and bilingual confirmation. Physical cameras, actual Safari devices
+  and on-device MediaPipe performance remain manual checks.
 - All real cloud deployments have been moved to `docs/legacy/` for reference.

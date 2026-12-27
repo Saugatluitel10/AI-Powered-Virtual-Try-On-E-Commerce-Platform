@@ -9,8 +9,10 @@ database; images are bundled locally and online payments are simulations.
 
 - Node.js **24.11.1** (see `.node-version`; Node 24.x >= 24.11.1).
 - pnpm **11.9.0** (pinned in `package.json`).
-- Current Chrome or Chromium-based Edge recommended. Automated browser acceptance
-  uses Chromium; Firefox and Safari have not been independently verified.
+- Current Chrome or Chromium-based Edge recommended for MediaPipe. Automated
+  acceptance uses Chromium for the full demo, and Firefox and WebKit for
+  storefront, checkout and bilingual smoke checks. Physical Safari and phone
+  hardware are separate manual checks.
 - Around 2 GB free disk space for dependencies.
 - Internet access only for the initial dependency install and optional MediaPipe
   asset setup. No service subscription, API key, external database server, or GPU is required.
@@ -81,8 +83,10 @@ directory for both the setup commands and application process. Do not reuse
 the legacy PostgreSQL `DATABASE_URL`. No cloud services are invoked.
 
 - Profile allows editing delivery details, changing password, and uploading
-  or removing a private JPEG/PNG/WebP photo (2 MB maximum). Photos are stored
-  as SQLite BLOBs and served only to the authenticated owner.
+  or removing a private JPEG/PNG/WebP photo (2 MB and 20 megapixels maximum).
+  New uploads are decoded, resized to at most 512 px per side, stripped of
+  metadata and stored as private WebP SQLite BLOBs. Only the owner may read them.
+  Earlier valid photos remain readable.
 - Profile account deletion requires the password and removes the account and
   its dependent records from the active database. Backups and SQLite disk
   remnants may retain information; for a full demo reset stop the server,
@@ -97,7 +101,9 @@ the legacy PostgreSQL `DATABASE_URL`. No cloud services are invoked.
 ### Core features
 
 - 34 bundled products with filters, search, sorting, product detail and NPR pricing.
-- Persistent shopping cart, local checkout and order history.
+- Persistent shopping cart, local checkout and order history with reopenable receipts.
+- Same-account tabs refresh cart and stock; checkout protects the reviewed quote
+  and rejects changes before creating an order.
 - Clearly labelled simulated Fonepay, eSewa, Khalti, card and Cash on Delivery.
 - Camera capture and JPEG, PNG, WebP upload in Style Match.
 - Local image colour analysis and explainable catalogue matching.
@@ -226,7 +232,9 @@ pnpm --filter frontend exec next dev --port 3001
 | 7 — Local administration | Catalogue, inventory, order and user management                                          |
 | 8 — Final demo           | End-to-end acceptance, evaluation, project documentation and presentation                |
 
-Phases 1–3 are implemented on the local-demo path. The remaining
+Phases 1–3 are implemented on the local-demo path. The final audit adds
+validated profile photos, synchronized shopping state, receipt access and
+Firefox/WebKit storefront smoke tests. The remaining
 phases are planned, not implemented features. The final demonstration
 must distinguish garment overlay from photorealistic try-on, and simulated
 payments from real payment integrations.

@@ -33,11 +33,11 @@ jobs:
       - run: pnpm pose:setup
       - run: pnpm pose:check
       - run: pnpm build
-      - name: Install pinned Chromium test tools
+      - name: Install pinned browser test tools
         run: |
           mkdir -p "$RUNNER_TEMP/phase1-playwright"
           npm install --prefix "$RUNNER_TEMP/phase1-playwright" --no-audit --no-fund --save-exact playwright@1.63.0
-          "$RUNNER_TEMP/phase1-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/phase1-playwright/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
       - name: Verify local shopping and real MediaPipe inference
         run: |
           curl --fail --location --retry 3 --max-time 60 https://storage.googleapis.com/mediapipe-assets/pose.jpg -o "$RUNNER_TEMP/pose.jpg"
@@ -57,6 +57,7 @@ jobs:
           server=$!
           timeout 60 bash -c 'until curl -fsS http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
           node scripts/phase3-browser-smoke.mjs --verify-restart
+          node scripts/phase123-compat-smoke.mjs
       - name: Upload responsive storefront screenshots
         if: always()
         uses: actions/upload-artifact@v4
