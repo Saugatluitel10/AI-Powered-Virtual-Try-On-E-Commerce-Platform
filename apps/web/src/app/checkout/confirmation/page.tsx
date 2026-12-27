@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { paymentLabel, type LocalOrder } from "@/lib/local-orders";
@@ -9,18 +10,33 @@ import { localApi } from "@/lib/local-api";
 import { useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
 
 export default function ConfirmationPage() {
+  const orderId = useSearchParams().get("id");
+  return <OrderConfirmation key={orderId ?? ""} orderId={orderId} />;
+}
+function OrderConfirmation({ orderId }: { orderId: string | null }) {
   const t = useCopy(),
     p = useProductText(),
     status = useOrderText();
   const [order, setOrder] = useState<LocalOrder | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(!orderId);
   const [error, setError] = useState("");
   useEffect(() => {
-    localApi<{ orders: LocalOrder[] }>("orders")
-      .then((data) => setOrder(data.orders[0] ?? null))
-      .catch((error) => setError(error.message))
-      .finally(() => setLoaded(true));
-  }, []);
+    let live = true;
+    if (!orderId) return;
+    localApi<{ order: LocalOrder }>("orders?id=" + encodeURIComponent(orderId))
+      .then((data) => {
+        if (live) setOrder(data.order);
+      })
+      .catch((error) => {
+        if (live) setError(error.message);
+      })
+      .finally(() => {
+        if (live) setLoaded(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [orderId]);
   if (error)
     return (
       <p role="alert" className="clo-wrap py-20">
@@ -38,7 +54,7 @@ export default function ConfirmationPage() {
   if (!order)
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">
-        <h1 className="font-display text-4xl">{t("No recent order", "हालैको अर्डर छैन")}</h1>
+        <h1 className="font-display text-4xl">{t("No order selected", "अर्डर छानिएको छैन")}</h1>
         <Link href="/shop" className="mt-6 inline-block bg-black px-5 py-3 text-white">
           {t("Continue shopping", "किनमेल जारी राख्नुहोस्")}
         </Link>

@@ -8,7 +8,8 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { type PaymentMethod, paymentLabel } from "@/lib/local-orders";
 import { normalizeNepaliDigits, isValidDemoCard } from "@/lib/demo-checkout";
-import { localApi } from "@/lib/local-api";
+import type { LocalOrder } from "@/lib/local-orders";
+import { localApi, LocalApiError } from "@/lib/local-api";
 import { useAuthStore } from "@/store/authStore";
 import { CheckoutModal } from "@/components/ui/checkout-modal";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
@@ -35,7 +36,7 @@ export default function CheckoutPage() {
           ? "डेलिभरीमा नगद"
           : paymentLabel(method),
     );
-  const { items, getSubtotal, fetchCart, isLoading } = useCartStore();
+  const { items, getSubtotal, fetchCart, isLoading, error: cartError } = useCartStore();
   const [method, setMethod] = useState<PaymentMethod>("fonepay");
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentState, setPaymentState] = useState<"ready" | "loading">("ready");
@@ -78,12 +79,32 @@ export default function CheckoutPage() {
   async function finishOrder() {
     try {
       requestId.current ??= crypto.randomUUID();
-      await localApi("orders", "POST", { requestId: requestId.current, customer, method });
+      const quote = items.map(({ productId, size, quantity, unitPrice }) => ({
+        productId,
+        size,
+        quantity,
+        unitPrice,
+      }));
+      const { order } = await localApi<{ order: LocalOrder }>("orders", "POST", {
+        requestId: requestId.current,
+        customer,
+        method,
+        quote,
+      });
+      router.push("/checkout/confirmation?id=" + encodeURIComponent(order.id));
       await fetchCart();
-      router.push("/checkout/confirmation");
     } catch (error) {
       submitting.current = false;
       setPaymentState("ready");
+      if (
+        error instanceof LocalApiError &&
+        error.status === 409 &&
+        error.code !== "ACCOUNT_CHANGED"
+      ) {
+        requestId.current = null;
+        setPaymentOpen(false);
+        await fetchCart();
+      }
       setError(
         t((error as Error).message, "डेमो अर्डर सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।"),
       );
@@ -121,6 +142,17 @@ export default function CheckoutPage() {
 
   if (isLoading && !items.length)
     return <p className="clo-wrap py-20">{t("Loading cart...", "कार्ट लोड हुँदैछ...")}</p>;
+  if (cartError && !items.length)
+    return (
+      <div className="clo-wrap py-20">
+        <p role="alert">
+          {t("Cart unavailable. Please refresh.", "कार्ट उपलब्ध छैन। पुनः लोड गर्नुहोस्।")}
+        </p>
+        <button className="clo-btn mt-4" onClick={() => void fetchCart()}>
+          {t("Refresh cart", "कार्ट पुनः लोड गर्नुहोस्")}
+        </button>
+      </div>
+    );
   if (!items.length)
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">

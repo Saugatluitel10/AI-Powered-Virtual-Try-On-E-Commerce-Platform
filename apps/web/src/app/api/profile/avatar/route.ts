@@ -1,6 +1,6 @@
 import { db } from "@/lib/server/db";
 import { requireUser, userDto, userFields } from "@/lib/server/auth";
-import { handler, HttpError, json } from "@/lib/server/http";
+import { handler, HttpError, json, limitedBytes } from "@/lib/server/http";
 import { NextResponse } from "next/server";
 function imageType(bytes: Buffer) {
   if (
@@ -35,10 +35,7 @@ export const GET = handler(async (request) => {
 });
 export const POST = handler(async (request) => {
   const user = await requireUser(request);
-  const length = Number(request.headers.get("content-length"));
-  if (length > 2 * 1024 * 1024) throw new HttpError(413, "Maximum image size is 2 MB.");
-  const bytes = Buffer.from(await request.arrayBuffer());
-  if (bytes.length > 2 * 1024 * 1024) throw new HttpError(413, "Maximum image size is 2 MB.");
+  const bytes = await limitedBytes(request, 2 * 1024 * 1024);
   const avatarType = imageType(bytes);
   if (!avatarType) throw new HttpError(415, "Choose a JPG, PNG or WebP image.");
   return json({

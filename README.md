@@ -52,9 +52,9 @@ worker ports in restricted build environments.
 
 ### Demo accounts
 
-| Role | Email | Password |
-|---|---|---|
-| Customer | `demo@prashna.clo` | `Demo@123` |
+| Role          | Email               | Password    |
+| ------------- | ------------------- | ----------- |
+| Customer      | `demo@prashna.clo`  | `Demo@123`  |
 | Administrator | `admin@prashna.clo` | `Admin@123` |
 
 Use fictional details only. Registration always creates a customer. The
@@ -70,8 +70,8 @@ demo, not a hardened public-hosting environment.
 ```bash
 pnpm db:generate   # generate Prisma client
 pnpm db:migrate    # apply committed migrations (non-destructive)
-pnpm db:seed       # repeatable catalogue/account seed; keeps stock/passwords
-pnpm db:setup      # generate + migrate + seed
+pnpm db:seed       # generate client + repeatable seed after migration; keeps stock/passwords
+pnpm db:setup      # migrate + generate + seed
 pnpm db:reset      # DESTRUCTIVE: reset database and reseed fictional demo data
 ```
 
@@ -215,23 +215,25 @@ pnpm --filter frontend exec next dev --port 3001
 
 ## Project roadmap
 
-| Phase | Scope |
-|---|---|
-| 1 — Stabilisation | Reproducible tooling, CI, architecture, actual local MediaPipe Pose Lab proof of concept |
-| 2 — Nepali storefront | Bilingual responsive catalogue, shopping views and original local imagery |
-| 3 — Local persistence | SQLite, seeded catalogue, server-side authentication and account-specific data |
-| 4 — Virtual try-on | Integrate browser MediaPipe and garment placement; validate realistic limitations |
-| 5 — Recommendations | Refine transparent local style matching and sizing guidance |
-| 6 — Shopping completion | Persistent orders, wishlist and simulated payment workflow |
-| 7 — Local administration | Catalogue, inventory, order and user management |
-| 8 — Final demo | End-to-end acceptance, evaluation, project documentation and presentation |
+| Phase                    | Scope                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| 1 — Stabilisation        | Reproducible tooling, CI, architecture, actual local MediaPipe Pose Lab proof of concept |
+| 2 — Nepali storefront    | Bilingual responsive catalogue, shopping views and original local imagery                |
+| 3 — Local persistence    | SQLite, seeded catalogue, server-side authentication and account-specific data           |
+| 4 — Virtual try-on       | Integrate browser MediaPipe and garment placement; validate realistic limitations        |
+| 5 — Recommendations      | Refine transparent local style matching and sizing guidance                              |
+| 6 — Shopping completion  | Extend existing orders and simulated payments; implement wishlist and wardrobe           |
+| 7 — Local administration | Catalogue, inventory, order and user management                                          |
+| 8 — Final demo           | End-to-end acceptance, evaluation, project documentation and presentation                |
 
-Phases 1–2 are merged; Phase 3 introduces the local database. The remaining
+Phases 1–3 are implemented on the local-demo path. The remaining
 phases are planned, not implemented features. The final demonstration
 must distinguish garment overlay from photorealistic try-on, and simulated
 payments from real payment integrations.
 
 ## Architecture / future phases
+
+Read the [Phase 1–3 quality review](docs/phase-1-3-review.md) for scope, regression checks and outstanding demo-machine checks.
 
 Read [docs/architecture.md](docs/architecture.md) for the current architecture,
 SQLite persistence, MediaPipe/Canvas strategy, and inventory of

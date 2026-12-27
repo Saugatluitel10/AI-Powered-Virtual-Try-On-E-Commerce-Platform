@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import type { LocalUser } from "@/lib/local-auth";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
-import { localApi } from "@/lib/local-api";
+import { localApi, broadcastAuthChange } from "@/lib/local-api";
 
 export function useAuth() {
   const { user, loading, setAuth } = useAuthStore();
@@ -12,8 +12,9 @@ export function useAuth() {
       try {
         const { user } = await localApi<{ user: LocalUser }>("auth/" + path, "POST", details);
         useCartStore.getState().reset();
-        await useCartStore.getState().fetchCart();
+        await useCartStore.getState().fetchCart(user.id);
         setAuth(user);
+        broadcastAuthChange();
         return { error: null };
       } catch (error) {
         return { error: error instanceof Error ? error : new Error("Authentication failed.") };
@@ -36,6 +37,7 @@ export function useAuth() {
     await localApi("auth/logout", "POST", {});
     useCartStore.getState().reset();
     setAuth(null);
+    broadcastAuthChange();
   }, [setAuth]);
   return { user, session: user, loading, signIn, signUp, signOut };
 }

@@ -20,20 +20,21 @@ export const POST = handler(async (request) => {
   if (attempts && attempts.count >= 8)
     throw new HttpError(429, "Too many attempts. Try again in 10 minutes.");
   if (!attempts && failures.size >= 2000) throw new HttpError(429, "Try again later.");
+  // Reserve before awaiting bcrypt so concurrent attempts cannot bypass the throttle.
+  failures.set(email, {
+    count: (attempts?.count ?? 0) + 1,
+    until: attempts?.until ?? now + 600_000,
+  });
   const user = await db.user.findUnique({
     where: { email },
     select: { ...userFields, passwordHash: true },
   });
   const valid = await verifyPassword(password, user?.passwordHash ?? dummyHash);
   if (!user || !valid) {
-    failures.set(email, {
-      count: (attempts?.count ?? 0) + 1,
-      until: attempts?.until ?? now + 600_000,
-    });
     throw new HttpError(401, "Invalid email or password.");
   }
   failures.delete(email);
   const { passwordHash: _hash, ...safe } = user;
   void _hash;
-  return issueSession(request, json({ user: userDto(safe) }), safe.id);
+  return issueSession(request, json({ user: userDto(safe) }), safe.id, _hash);
 });

@@ -18,7 +18,7 @@
     "check:legacy": "pnpm --filter backend type-check && pnpm --filter @vtryon/config type-check && pnpm --filter @vtryon/sdk type-check && pnpm --filter @vtryon/types type-check && pnpm --filter @vtryon/sdk build && pnpm --filter @vtryon/embed build",
     "db:seed": "pnpm --filter frontend db:seed",
     "db:reset": "pnpm --filter frontend db:reset",
-    "db:setup": "pnpm db:generate && pnpm db:migrate && pnpm db:seed"
+    "db:setup": "pnpm db:migrate && pnpm db:seed"
   },
   "devDependencies": {
     "turbo": "^2.0.0",

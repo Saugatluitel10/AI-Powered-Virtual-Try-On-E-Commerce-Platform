@@ -80,7 +80,12 @@ export function orderDto(order: OrderRow): LocalOrder {
 }
 export async function checkout(
   userId: string,
-  input: { requestId: string; customer: LocalOrder["customer"]; method: PaymentMethod },
+  input: {
+    requestId: string;
+    customer: LocalOrder["customer"];
+    method: PaymentMethod;
+    quote: Pick<LocalCartItem, "productId" | "size" | "quantity" | "unitPrice">[];
+  },
 ) {
   return db.$transaction(async (tx) => {
     const prior = await tx.order.findUnique({
@@ -91,6 +96,20 @@ export async function checkout(
     const cart = await tx.cart.findUnique({ where: { userId }, include: cartInclude });
     if (!cart?.items.length) throw new HttpError(409, "Your cart is empty.");
     const items = itemsFromCart(cart);
+    const canonical = (rows: typeof input.quote) =>
+      JSON.stringify(
+        rows
+          .map(({ productId, size, quantity, unitPrice }) =>
+            JSON.stringify([productId, size, quantity, unitPrice]),
+          )
+          .sort(),
+      );
+    if (canonical(input.quote) !== canonical(items))
+      throw new HttpError(
+        409,
+        "Your cart or prices changed. Review your cart before checking out.",
+        "CART_CHANGED",
+      );
     for (const item of cart.items) {
       const updated = await tx.inventory.updateMany({
         where: { variantId: item.variantId, quantity: { gte: item.quantity } },

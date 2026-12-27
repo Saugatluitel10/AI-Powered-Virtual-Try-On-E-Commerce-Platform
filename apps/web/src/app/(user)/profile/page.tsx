@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
-import { localApi } from "@/lib/local-api";
+import { localApi, accountHeaders, readLocalResponse, broadcastAuthChange } from "@/lib/local-api";
 import type { LocalUser } from "@/lib/local-auth";
 import { useCopy } from "@/lib/storefront-i18n";
 
@@ -73,6 +73,7 @@ export default function ProfilePage() {
       await localApi("profile", "DELETE", { password: deletePassword });
       useCartStore.getState().reset();
       setAuth(null);
+      broadcastAuthChange();
       router.replace("/login");
     }, "");
   };
@@ -127,14 +128,15 @@ export default function ProfilePage() {
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (!file) return;
+              e.target.value = "";
               void run(
                 async () => {
                   const response = await fetch("/api/profile/avatar", {
                     method: "POST",
                     body: file,
+                    headers: accountHeaders(user.id),
                   });
-                  const data = await response.json();
-                  if (!response.ok) throw new Error(data.error);
+                  const data = await readLocalResponse<{ user: LocalUser }>(response);
                   setAuth(data.user);
                   setImageVersion((v) => v + 1);
                 },

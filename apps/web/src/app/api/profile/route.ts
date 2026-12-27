@@ -33,6 +33,9 @@ export const DELETE = handler(async (request) => {
   const record = await db.user.findUniqueOrThrow({ where: { id: user.id } });
   if (!(await verifyPassword(password, record.passwordHash)))
     throw new HttpError(403, "Incorrect password.");
-  await db.user.delete({ where: { id: user.id } });
+  const deleted = await db.user.deleteMany({
+    where: { id: user.id, passwordHash: record.passwordHash },
+  });
+  if (deleted.count !== 1) throw new HttpError(409, "Credentials changed. Please sign in again.");
   return clearSession(json({ ok: true }));
 });

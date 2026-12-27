@@ -21,7 +21,7 @@ interface CartState {
   updateQuantity: (productId: string, size: string, quantity: number) => Promise<boolean>;
   addToServer: (productId: string, size: string, quantity?: number) => Promise<void>;
   reset: () => void;
-  fetchCart: () => Promise<void>;
+  fetchCart: (accountId?: string) => Promise<void>;
   getItems: () => LocalCartItem[];
   getSubtotal: () => number;
   getItemCount: () => number;
@@ -69,11 +69,16 @@ export const useCartStore = create<CartState>()((set, get) => {
       if (!(await change("add", id, size, quantity)))
         throw new Error(get().error || "Cart unavailable.");
     },
-    fetchCart: async () => {
+    fetchCart: async (accountId) => {
       const generation = epoch;
       set({ isLoading: true, error: "" });
       try {
-        const { items } = await localApi<{ items: LocalCartItem[] }>("cart");
+        const { items } = await localApi<{ items: LocalCartItem[] }>(
+          "cart",
+          "GET",
+          undefined,
+          accountId,
+        );
         if (generation === epoch) set({ items });
       } catch (error) {
         if (generation === epoch) set({ error: (error as Error).message });

@@ -41,6 +41,7 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
     cookie = "",
     data?: unknown,
     origin = "http://localhost:3000",
+    account = "",
   ) => {
     const res = await fn(
       new NextRequest("http://localhost:3000/api/" + path, {
@@ -48,6 +49,7 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
         headers: {
           cookie,
           origin,
+          "x-prashna-account": account,
           ...(data === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
@@ -161,6 +163,48 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
       },
     );
     await t.test(
+      "stale account requests cannot read, update or sign out another account",
+      async () => {
+        const aId = (await call(session.GET, "auth/session", "GET", a)).data.user.id;
+        for (const [fn, path, method, data] of [
+          [cart.GET, "cart", "GET", undefined],
+          [
+            cart.POST,
+            "cart",
+            "POST",
+            { action: "add", productId: "demo-1", size: "M", quantity: 1 },
+          ],
+          [profile.GET, "profile", "GET", undefined],
+          [logout.POST, "auth/logout", "POST", {}],
+        ] as const) {
+          const result = await call(fn, path, method, b, data, undefined, aId);
+          assert.equal(result.res.status, 409);
+          assert.equal(result.data.code, "ACCOUNT_CHANGED");
+        }
+        assert.equal((await call(cart.GET, "cart", "GET", b)).data.items.length, 0);
+        assert.equal(
+          (await call(session.GET, "auth/session", "GET", b)).data.user.email,
+          "second@example.test",
+        );
+        const oversized = await login.POST(
+          new NextRequest("http://localhost:3000/api/auth/login", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: " ".repeat(32769),
+          }),
+        );
+        assert.equal(oversized.status, 413);
+        const largeImage = await avatar.POST(
+          new NextRequest("http://localhost:3000/api/profile/avatar", {
+            method: "POST",
+            headers: { cookie: a },
+            body: new Uint8Array(2 * 1024 * 1024 + 1),
+          }),
+        );
+        assert.equal(largeImage.status, 413);
+      },
+    );
+    await t.test(
       "cart ownership, quantity validation, server-authoritative prices and transactional stock",
       async () => {
         const item = { action: "add", productId: "demo-1", size: "M", quantity: 2 };
@@ -183,6 +227,7 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
         const details = {
           requestId: crypto.randomUUID(),
           method: "esewa",
+          quote: [{ productId: "demo-1", size: "M", quantity: 2, unitPrice: 11999 }],
           customer: {
             fullName: "Fake Shopper",
             phone: "9800000000",
@@ -190,6 +235,61 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
             city: "Kathmandu",
           },
         };
+        const changed = await call(orders.POST, "orders", "POST", a, {
+          ...details,
+          quote: [{ ...details.quote[0], unitPrice: 1 }],
+        });
+        assert.equal(changed.res.status, 409);
+        assert.equal(changed.data.code, "CART_CHANGED");
+        assert.equal(await db.order.count(), 0);
+        // A second item's stock may disappear after the cart was reviewed.
+        const secondItem = await call(cart.POST, "cart", "POST", a, {
+          ...item,
+          productId: "demo-2",
+          quantity: 1,
+        });
+        assert.equal(secondItem.res.status, 200);
+        const secondVariant = await db.variant.findUniqueOrThrow({
+          where: { productId_size: { productId: "demo-2", size: "M" } },
+          include: { inventory: true },
+        });
+        await db.inventory.update({
+          where: { variantId: secondVariant.id },
+          data: { quantity: 0 },
+        });
+        const soldOut = await call(orders.POST, "orders", "POST", a, {
+          ...details,
+          quote: secondItem.data.items.map(
+            ({
+              productId,
+              size,
+              quantity,
+              unitPrice,
+            }: {
+              productId: string;
+              size: string;
+              quantity: number;
+              unitPrice: number;
+            }) => ({ productId, size, quantity, unitPrice }),
+          ),
+        });
+        assert.equal(soldOut.res.status, 409);
+        assert.equal(await db.order.count(), 0);
+        assert.equal(
+          (await db.inventory.findUniqueOrThrow({ where: { variantId: variant.id } })).quantity,
+          before,
+        );
+        assert.equal((await call(cart.GET, "cart", "GET", a)).data.items.length, 2);
+        await db.inventory.update({
+          where: { variantId: secondVariant.id },
+          data: { quantity: secondVariant.inventory!.quantity },
+        });
+        await call(cart.POST, "cart", "POST", a, {
+          ...item,
+          productId: "demo-2",
+          quantity: 1,
+          action: "remove",
+        });
         const result = await call(orders.POST, "orders", "POST", a, details);
         assert.equal(result.res.status, 201);
         assert.equal(result.data.order.total, 24148);

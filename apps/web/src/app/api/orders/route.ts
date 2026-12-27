@@ -27,6 +27,19 @@ export const POST = handler(async (request) => {
   const input = z
     .object({
       requestId: z.string().uuid(),
+      quote: z
+        .array(
+          z
+            .object({
+              productId: z.string().min(1).max(100),
+              size: z.string().min(1).max(100),
+              quantity: z.number().int().min(1).max(10),
+              unitPrice: z.number().int().nonnegative(),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(250),
       method: z.enum(["fonepay", "esewa", "khalti", "card", "cod"]),
       customer: z
         .object({

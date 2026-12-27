@@ -11,7 +11,7 @@
     "test": "node --import tsx --test src/lib/__tests__/*.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "node --import tsx prisma/seed.ts",
+    "db:seed": "pnpm db:generate && node --import tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force && pnpm db:seed",
     "predev": "pnpm db:generate",
     "prebuild": "pnpm db:generate",

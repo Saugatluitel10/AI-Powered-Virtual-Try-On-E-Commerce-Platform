@@ -58,6 +58,7 @@ try {
     await page.getByRole("heading", { name: "Thank you for your order." }).waitFor();
     const order = (await (await context.request.get(new URL("/api/orders", base).href)).json())
       .orders[0];
+    assert.equal(new URL(page.url()).searchParams.get("id"), order.id);
     await go("/shop/demo-2");
     await page.getByRole("button", { name: "M", exact: true }).click();
     await page.getByRole("button", { name: "Add to cart", exact: true }).click();
@@ -86,6 +87,41 @@ try {
       403,
     );
     await second.close();
+    // Same browser storage and cookies: switching account in another tab must
+    // invalidate private UI and stale account mutations.
+    const shared = await browser.newContext();
+    const sharedLogin = await shared.request.post(new URL("/api/auth/login", base).href, {
+      data: { email: "phase3-a@example.test", password: "NewPass123" },
+    });
+    assert.equal(sharedLogin.status(), 200);
+    const oldPage = await shared.newPage();
+    await oldPage.goto(new URL("/profile", base).href);
+    await oldPage.getByRole("heading", { name: "Your profile" }).waitFor();
+    assert.equal(await oldPage.getByLabel("Full name").inputValue(), "Phase Three Edited");
+    const oldAccount = (
+      await (await shared.request.get(new URL("/api/auth/session", base).href)).json()
+    ).user.id;
+    const newPage = await shared.newPage();
+    await newPage.goto(new URL("/login", base).href);
+    // Login route permits account switching directly.
+    await newPage.getByLabel("Email").fill("phase3-b@example.test");
+    await newPage.getByLabel("Password").fill("TestPass123");
+    await newPage.getByRole("button", { name: "Sign in", exact: true }).click();
+    await newPage.waitForURL(base.href);
+    await oldPage.getByLabel("Full name").waitFor();
+    await oldPage.waitForFunction(() =>
+      [...document.querySelectorAll("input")].some((i) => i.value === "Phase Three B"),
+    );
+    const stale = await shared.request.post(new URL("/api/cart", base).href, {
+      headers: { "X-Prashna-Account": oldAccount },
+      data: { action: "add", productId: "demo-1", size: "M", quantity: 1 },
+    });
+    assert.equal(stale.status(), 409);
+    assert.deepEqual(
+      (await (await shared.request.get(new URL("/api/cart", base).href)).json()).items,
+      [],
+    );
+    await shared.close();
     const admin = await browser.newContext();
     const adminPage = await admin.newPage();
     await adminPage.goto(new URL("/login", base).href);
