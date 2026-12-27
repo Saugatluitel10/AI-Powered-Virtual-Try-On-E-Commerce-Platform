@@ -119,6 +119,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     window.addEventListener(CATALOGUE_CHANGED, onCatalogueChange);
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", checkSession);
+    window.addEventListener("pageshow", checkSession);
     document.addEventListener("visibilitychange", checkSession);
     return () => {
       live = false;
@@ -126,6 +127,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       window.removeEventListener(CATALOGUE_CHANGED, onCatalogueChange);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", checkSession);
+      window.removeEventListener("pageshow", checkSession);
       document.removeEventListener("visibilitychange", checkSession);
     };
   }, [queryClient]);

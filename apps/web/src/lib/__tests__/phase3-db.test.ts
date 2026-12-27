@@ -349,8 +349,10 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
         const bytes = await sharp({
           create: { width: 900, height: 600, channels: 3, background: "red" },
         })
+          .withMetadata({ orientation: 1 })
           .png()
           .toBuffer();
+        assert.ok((await sharp(bytes).metadata()).exif?.length);
         const malformed = await avatar.POST(
           new NextRequest("http://localhost:3000/api/profile/avatar", {
             method: "POST",

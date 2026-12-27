@@ -120,6 +120,9 @@ try {
       (await second.request.get(new URL("/api/admin/summary", base).href)).status(),
       403,
     );
+    const customerPage = await second.newPage();
+    await customerPage.goto(new URL("/local-admin", base).href);
+    await customerPage.getByRole("heading", { name: "Administrator access required" }).waitFor();
     await second.close();
     // Same browser storage and cookies: switching account in another tab must
     // invalidate private UI and stale account mutations.
@@ -165,6 +168,7 @@ try {
     await adminPage.waitForURL(base.href);
     await adminPage.goto(new URL("/local-admin", base).href);
     await adminPage.getByRole("heading", { name: "Local admin overview" }).waitFor();
+    await adminPage.getByText("Stock units", { exact: true }).waitFor();
     await admin.close();
     console.log(
       "PASS: registration, profile edit, password rotation, local checkout, account isolation and administrator overview.",

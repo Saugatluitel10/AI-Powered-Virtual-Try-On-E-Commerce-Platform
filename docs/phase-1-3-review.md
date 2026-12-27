@@ -57,6 +57,9 @@ of concept as finished virtual try-on.
   Checkout keeps the reviewed quote, and the existing server comparison rejects
   stale orders. Concurrent cart refreshes are serialized, and catalogue stock
   refreshes after orders, stock conflicts and focus changes.
+- Admin aggregates now use the same role-guarded API in the overview instead of
+  embedding a potentially stale snapshot in a server-rendered route. Restored
+  browser pages recheck the active session.
 - Order history links to the owner-only exact receipt, with delivery details,
   line items, subtotal, delivery fee and payment status.
 - Avatar upload fully decodes a supported static image, enforces the 2 MB and
