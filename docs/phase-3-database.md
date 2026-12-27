@@ -41,31 +41,37 @@ and prices even if the catalogue later changes.
 
 ## API contract
 
-| Endpoint | Method | Access |
-|---|---|---|
-| /api/products | GET | Public catalogue and available sizes |
-| /api/auth/register, /api/auth/login | POST | Public; registration always CUSTOMER |
-| /api/auth/session | GET | Current safe user or null |
-| /api/auth/logout | POST | Revokes presented session |
-| /api/cart | GET, POST | Authenticated user's cart only |
-| /api/orders | GET, POST | Authenticated user's orders; optional id filter |
-| /api/profile | GET, PATCH, DELETE | Authenticated user's profile; deletion requires password |
-| /api/profile/password | POST | Current password required; revoke prior sessions |
-| /api/profile/avatar | GET, POST, DELETE | Private owner-only local image |
-| /api/admin/summary | GET | ADMIN only |
+| Endpoint                            | Method             | Access                                                   |
+| ----------------------------------- | ------------------ | -------------------------------------------------------- |
+| /api/products                       | GET                | Public catalogue and available sizes                     |
+| /api/auth/register, /api/auth/login | POST               | Public; registration always CUSTOMER                     |
+| /api/auth/session                   | GET                | Current safe user or null                                |
+| /api/auth/logout                    | POST               | Revokes presented session                                |
+| /api/cart                           | GET, POST          | Authenticated user's cart only                           |
+| /api/orders                         | GET, POST          | Authenticated user's orders; optional id filter          |
+| /api/profile                        | GET, PATCH, DELETE | Authenticated user's profile; deletion requires password |
+| /api/profile/password               | POST               | Current password required; revoke prior sessions         |
+| /api/profile/avatar                 | GET, POST, DELETE  | Private owner-only local image                           |
+| /api/admin/summary                  | GET                | ADMIN only                                               |
 
 The local administrator overview at /local-admin independently checks role
 on the server. Full inventory and catalogue management is Phase 7. Session
 tokens are cryptographically random, stored only as hashes with expiration
 and delivered to the client in HttpOnly, SameSite=Strict cookies. On HTTPS
 the cookies are Secure. Mutation handlers reject cross-origin requests.
-Input schemas reject unexpected ownership, roles and price fields. Login
+Input schemas reject unexpected ownership, roles and price overrides. Browser
+requests include an expected account ID to prevent stale-tab action on a newly
+signed-in account. The server still authenticates using the HTTP-only cookie.
+JSON and avatar bodies have streaming size limits. Login
 has a bounded in-process failure throttle, not distributed rate limiting.
 No raw payment credentials are accepted or stored; all methods are simulated.
 
 Checkout performs a SQLite transaction and conditionally decrements stock,
 computes totals and creates immutable order/payment snapshots, then clears
-the owning cart. An account-scoped unique request ID prevents duplicate
+the owning cart. A submitted cart quote must match the authoritative database
+cart before checkout; a changed quote or insufficient stock rolls back the
+transaction. The confirmation URL identifies the committed order specifically.
+An account-scoped unique request ID prevents duplicate
 orders on a retry. No money is captured. Session, cart and order state
 persist across processes and different browser profiles using the same account.
 

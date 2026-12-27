@@ -6,14 +6,14 @@
 local product images, and the optional browser Pose Lab. It requires neither a separate API server nor an external database. Local Next.js
 route handlers use Prisma 7.8 and SQLite.
 
-| Area | Current implementation | Future phase |
-|---|---|---|
-| Account | bcrypt password hashes and opaque server sessions | Phase 7: user administration |
-| Product catalogue | SQLite products, categories, variants and bundled local images | Phase 7: catalogue management |
-| Cart and orders | Account-owned SQLite cart/order/payment, transactional stock and simulated payment | Phase 6: expanded order workflows |
-| Style Match | Pixel colour analysis and deterministic product scoring | Phase 5: richer ranking and size guidance |
-| Pose Lab | Optional real MediaPipe on-device inference and image-pixel torso geometry | Phase 4: garment fitting |
-| Admin | Role-guarded read-only overview at /local-admin; legacy routes redirected | Phase 7: full CRUD |
+| Area              | Current implementation                                                             | Future phase                              |
+| ----------------- | ---------------------------------------------------------------------------------- | ----------------------------------------- |
+| Account           | bcrypt password hashes and opaque server sessions                                  | Phase 7: user administration              |
+| Product catalogue | SQLite products, categories, variants and bundled local images                     | Phase 7: catalogue management             |
+| Cart and orders   | Account-owned SQLite cart/order/payment, transactional stock and simulated payment | Phase 6: expanded order workflows         |
+| Style Match       | Pixel colour analysis and deterministic product scoring                            | Phase 5: richer ranking and size guidance |
+| Pose Lab          | Optional real MediaPipe on-device inference and image-pixel torso geometry         | Phase 4: garment fitting                  |
+| Admin             | Role-guarded read-only overview at /local-admin; legacy routes redirected          | Phase 7: full CRUD                        |
 
 ## Local architecture
 
@@ -30,11 +30,14 @@ Browser (Next.js UI)
 Phase 3 introduced separate SQLite schema and migrations under
 `apps/web/prisma/`. The legacy PostgreSQL schema remains reference-only.
 The Next.js API enforces session and ownership checks for every private
-route; server checkout takes only delivery details, payment method and a
-request ID, derives totals from the database, and atomically updates stock,
+route; server checkout takes delivery details, payment method, a request ID
+and an expected cart quote. The quote detects changed prices or quantities;
+only the database supplies authoritative totals. Checkout atomically updates stock,
 creates order/payment snapshots and clears the user's cart. The browser
 holds only transient UI state; no legacy browser-wide records are imported.
 Profile images are private local BLOBs; public product images remain bundled.
+Private browser requests include an account assertion (not an authentication
+credential), and session changes invalidate other open tabs.
 
 See [Phase 3 database design](phase-3-database.md) for schema, routes and
 verification. Future entities exist as tables but are not exposed until
@@ -54,14 +57,14 @@ The following Next.js routes currently redirect in `apps/web/src/proxy.ts`
 rather than exposing unfinished features. Keep them archived in place until
 the implementation phase reconnects them to the local persistence layer:
 
-| Routes / functions | Why inactive | Planned phase |
-|---|---|---|
-| /admin, /dashboard, /brand, /developers | Legacy Supabase/Express auth, SaaS and portal | 7 (local admin only) |
-| /upload, /analysis, /try-on/history, /embed/tryon | Legacy cloud image/AI sessions | 4 |
-| /wardrobe, /wishlist | Legacy API-backed state | 6 |
-| /settings, /notifications, /onboarding | Legacy user API, email/quiz | 3/5/6 |
-| /orders/[id], /checkout/esewa, /checkout/khalti, /checkout/stripe | Legacy order and real-payment routes | 6 |
-| /auth/callback, /verify-email | Legacy hosted authentication | 3 (local sessions) |
+| Routes / functions                                                | Why inactive                                  | Planned phase        |
+| ----------------------------------------------------------------- | --------------------------------------------- | -------------------- |
+| /admin, /dashboard, /brand, /developers                           | Legacy Supabase/Express auth, SaaS and portal | 7 (local admin only) |
+| /upload, /analysis, /try-on/history, /embed/tryon                 | Legacy cloud image/AI sessions                | 4                    |
+| /wardrobe, /wishlist                                              | Legacy API-backed state                       | 6                    |
+| /settings, /notifications, /onboarding                            | Legacy user API, email/quiz                   | 3/5/6                |
+| /orders/[id], /checkout/esewa, /checkout/khalti, /checkout/stripe | Legacy order and real-payment routes          | 6                    |
+| /auth/callback, /verify-email                                     | Legacy hosted authentication                  | 3 (local sessions)   |
 
 `apps/api` contains reusable Express routes, PostgreSQL Prisma models, test
 suites, payment and storage interfaces, and BullMQ workers. Unit tests use

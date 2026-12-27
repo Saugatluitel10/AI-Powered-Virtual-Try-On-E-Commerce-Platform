@@ -9,7 +9,8 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
   const t = useCopy(),
     p = useProductText(),
     dialog = useRef<HTMLDialogElement>(null);
-  const { items, removeItem, updateQuantity, getSubtotal, isLoading, error } = useCartStore();
+  const { items, removeItem, updateQuantity, getSubtotal, isLoading, error, fetchCart } =
+    useCartStore();
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
@@ -43,9 +44,12 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
           </button>
         </div>
         {error && (
-          <p role="alert" className="px-5 py-2 text-red-700">
-            {error}
-          </p>
+          <div className="px-5 py-2 text-red-700">
+            <p role="alert">{error}</p>
+            <button disabled={isLoading} onClick={() => void fetchCart()} className="underline">
+              {t("Refresh cart", "कार्ट पुनः लोड गर्नुहोस्")}
+            </button>
+          </div>
         )}
         {items.length === 0 ? (
           <div className="grid flex-1 place-items-center px-6 text-center">

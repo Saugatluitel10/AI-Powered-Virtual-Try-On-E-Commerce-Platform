@@ -14,8 +14,12 @@ export const POST = handler(async (request) => {
     throw new HttpError(403, "Incorrect password.");
   const passwordHash = await hashPassword(newPassword);
   await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+    const updated = await tx.user.updateMany({
+      where: { id: user.id, passwordHash: record.passwordHash },
+      data: { passwordHash },
+    });
+    if (updated.count !== 1) throw new HttpError(409, "Credentials changed. Please sign in again.");
     await tx.session.deleteMany({ where: { userId: user.id } });
   });
-  return issueSession(request, json({ ok: true }), user.id);
+  return issueSession(request, json({ ok: true }), user.id, passwordHash);
 });

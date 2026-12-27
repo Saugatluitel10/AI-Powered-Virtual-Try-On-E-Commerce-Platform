@@ -64,7 +64,7 @@ export default function ProductCard({
         <div className="mt-2 flex items-center justify-between gap-2">
           <p className="font-semibold text-[#9d1833]">{p.price(product.price)}</p>
           {product.sizes.length === 0 ? (
-            <span className="text-xs text-neutral-600">{t("Sold out", "Sold out")}</span>
+            <span className="text-xs text-neutral-600">{t("Sold out", "सकियो")}</span>
           ) : product.sizes.length > 1 ? (
             <Link
               href={"/shop/" + product.id}

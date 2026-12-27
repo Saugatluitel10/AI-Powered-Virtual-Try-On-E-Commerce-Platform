@@ -38,18 +38,51 @@ export async function sessionUser(token?: string) {
 export async function requireUser(request: NextRequest, admin = false) {
   const user = await sessionUser(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) throw new HttpError(401, "Sign in required.");
+  assertAccount(request, user.id);
   if (admin && user.role !== "ADMIN") throw new HttpError(403, "Administrator access required.");
   return user;
+}
+export function assertAccount(request: NextRequest, userId: string) {
+  const expected = request.headers.get("x-prashna-account");
+  if (expected && expected !== userId)
+    throw new HttpError(
+      409,
+      "Account changed in another tab. Reload before continuing.",
+      "ACCOUNT_CHANGED",
+    );
 }
 export async function revokeSession(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (token) await db.session.deleteMany({ where: { tokenHash: hashToken(token) } });
 }
-export async function issueSession(request: NextRequest, response: NextResponse, userId: string) {
-  await revokeSession(request);
+export async function issueSession(
+  request: NextRequest,
+  response: NextResponse,
+  userId: string,
+  expectedHash?: string,
+) {
   const token = randomBytes(32).toString("hex");
-  await db.session.create({
-    data: { tokenHash: hashToken(token), userId, expiresAt: new Date(Date.now() + TTL * 1000) },
+  await db.$transaction(async (tx) => {
+    if (
+      expectedHash &&
+      !(await tx.user.findFirst({
+        where: { id: userId, passwordHash: expectedHash },
+        select: { id: true },
+      }))
+    )
+      throw new HttpError(401, "Credentials changed. Please sign in again.");
+    const previous = request.cookies.get(SESSION_COOKIE)?.value;
+    await tx.session.deleteMany({
+      where: {
+        OR: [
+          { expiresAt: { lte: new Date() } },
+          ...(previous ? [{ tokenHash: hashToken(previous) }] : []),
+        ],
+      },
+    });
+    await tx.session.create({
+      data: { tokenHash: hashToken(token), userId, expiresAt: new Date(Date.now() + TTL * 1000) },
+    });
   });
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

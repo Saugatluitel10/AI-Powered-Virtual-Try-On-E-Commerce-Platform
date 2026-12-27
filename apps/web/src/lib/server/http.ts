@@ -5,6 +5,7 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -32,11 +33,37 @@ export function assertSameOrigin(request: NextRequest) {
     throw new HttpError(403, "Cross-origin request rejected.");
   }
 }
-export async function body(request: NextRequest) {
-  if (!request.headers.get("content-type")?.startsWith("application/json"))
-    throw new HttpError(415, "JSON required.");
+export async function limitedBytes(request: NextRequest, limit: number) {
+  const length = request.headers.get("content-length");
+  if (length !== null && Number(length) > limit) throw new HttpError(413, "Request too large.");
+  const reader = request.body?.getReader();
+  if (!reader) return Buffer.alloc(0);
+  const chunks: Uint8Array[] = [];
+  let size = 0;
   try {
-    return await request.json();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        throw new HttpError(413, "Request too large.");
+      }
+      chunks.push(value);
+    }
+    return Buffer.concat(chunks);
+  } finally {
+    reader.releaseLock();
+  }
+}
+export async function body(request: NextRequest) {
+  if (
+    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json"
+  )
+    throw new HttpError(415, "JSON required.");
+  const bytes = await limitedBytes(request, 32 * 1024);
+  try {
+    return JSON.parse(bytes.toString("utf8"));
   } catch {
     throw new HttpError(400, "Invalid JSON.");
   }
@@ -47,7 +74,8 @@ export function handler(fn: (request: NextRequest) => Promise<NextResponse>) {
       assertSameOrigin(request);
       return await fn(request);
     } catch (error) {
-      if (error instanceof HttpError) return json({ error: error.message }, error.status);
+      if (error instanceof HttpError)
+        return json({ error: error.message, code: error.code }, error.status);
       if (error instanceof ZodError)
         return json({ error: error.issues[0]?.message || "Invalid input." }, 400);
       if (typeof error === "object" && error && "code" in error && error.code === "P2002")

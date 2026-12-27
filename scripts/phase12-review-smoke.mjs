@@ -79,7 +79,7 @@ try {
       }
       await dialog.getByRole("button", { name: "Continue to Demo Payment" }).click();
     }
-    await page.waitForURL("**/checkout/confirmation");
+    await page.waitForURL("**/checkout/confirmation?id=*");
     await page.getByRole("heading", { name: "Thank you for your order." }).waitFor();
     const order = await page.evaluate(
       async () => (await (await fetch("/api/orders")).json()).orders[0],

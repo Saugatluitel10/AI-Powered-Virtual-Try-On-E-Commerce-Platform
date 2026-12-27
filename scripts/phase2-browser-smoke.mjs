@@ -107,6 +107,10 @@ try {
       .locator("main img")
       .first()
       .evaluate((img) => img.decode());
+    await page.getByRole("heading", { name: "You may also like" }).waitFor();
+    assert.ok(
+      await page.getByRole("link", { name: "Ivory Daura Suruwal", exact: true }).isVisible(),
+    );
     await checkLayout("product");
     await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     await page.getByRole("button", { name: "Cart with 1 items" }).click();
