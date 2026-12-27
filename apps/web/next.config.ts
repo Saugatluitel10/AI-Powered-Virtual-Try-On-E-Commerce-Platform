@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   poweredByHeader: false,
   compress: true,
+  // Keep the native SQLite adapter outside webpack; it resolves its own native binding.
+  serverExternalPackages: ["@prisma/adapter-better-sqlite3", "better-sqlite3"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
