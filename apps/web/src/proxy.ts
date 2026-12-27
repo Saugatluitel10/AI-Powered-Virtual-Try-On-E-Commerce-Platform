@@ -4,7 +4,7 @@ const LEGACY_ROUTES: Array<[RegExp, string]> = [
   [/^\/(admin|dashboard|brand|developers)(\/|$)/, "/"],
   [/^\/(analysis|embed\/tryon|try-on\/history|upload)(\/|$)/, "/stylist"],
   [/^\/(wardrobe|wishlist)(\/|$)/, "/shop"],
-  [/^\/(notifications|onboarding|profile|settings)(\/|$)/, "/"],
+  [/^\/(notifications|onboarding|settings)(\/|$)/, "/"],
   [/^\/orders\/[^/]+$/, "/orders"],
   [/^\/(auth\/callback|verify-email)(\/|$)/, "/login"],
   [/^\/checkout\/(esewa|khalti|stripe)(\/|$)/, "/checkout"],
@@ -22,5 +22,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.json|icons/|products/).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.json|icons/|products/).*)",
+  ],
 };

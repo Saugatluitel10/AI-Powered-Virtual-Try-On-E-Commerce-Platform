@@ -7,8 +7,8 @@ export default function PrivacyPolicyPage() {
       <h1 className="font-display text-5xl">{t("Privacy", "गोपनीयता")}</h1>
       <p>
         {t(
-          "This edition of prashna.clo is a local, academic e-commerce demonstration. It does not process real payments or fulfil orders.",
-          "prashna.clo को यो संस्करण स्थानीय शैक्षिक ई-कमर्स डेमो हो। वास्तविक भुक्तानी वा डेलिभरी हुँदैन।",
+          "This is a local academic demonstration. No actual payments or deliveries occur.",
+          "यो स्थानीय शैक्षिक डेमो हो। वास्तविक भुक्तानी वा डेलिभरी हुँदैन।",
         )}
       </p>
       <h2 className="font-display text-2xl">
@@ -16,36 +16,36 @@ export default function PrivacyPolicyPage() {
       </h2>
       <p>
         {t(
-          "Account information, password hashes, shopping carts, simulated orders and delivery details are stored in this browser. Cart and order history are currently shared within the same browser profile, even between demo accounts. Use fictional names, addresses and payment details.",
-          "खाता विवरण, पासवर्ड ह्यास, कार्ट, डेमो अर्डर र डेलिभरी विवरण यही ब्राउजरमा सुरक्षित हुन्छन्। एउटै ब्राउजरका डेमो खाताहरूबीच कार्ट र अर्डर इतिहास साझा हुन्छ। काल्पनिक नाम, ठेगाना र भुक्तानी विवरण प्रयोग गर्नुहोस्।",
+          "Account details, password hashes, carts, simulated orders and addresses are stored in the local SQLite database. Each account has its own data. Use fictional details.",
+          "खाता विवरण, पासवर्ड ह्यास, कार्ट, डेमो अर्डर र ठेगाना स्थानीय SQLite डाटाबेसमा सुरक्षित हुन्छन्। प्रत्येक खाताको विवरण अलग हुन्छ। काल्पनिक विवरण प्रयोग गर्नुहोस्।",
         )}
       </p>
       <h2 className="font-display text-2xl">{t("Photographs", "फोटोहरू")}</h2>
       <p>
         {t(
-          "Style Match and the optional Pose Lab analyse selected images locally; photos are not sent to a cloud AI service or saved by these features.",
-          "स्टाइल म्याच र वैकल्पिक पोज ल्याबले फोटो यही ब्राउजरमा विश्लेषण गर्छन्; फोटो क्लाउड AI सेवामा पठाइँदैन वा सुरक्षित गरिँदैन।",
+          "Style Match and Pose Lab analyse images in the browser. Profile photos are saved privately in the local database. No photos are sent to a cloud service.",
+          "स्टाइल म्याच र पोज ल्याबले फोटो ब्राउजरमा विश्लेषण गर्छन्। प्रोफाइल फोटो स्थानीय डाटाबेसमा सुरक्षित हुन्छ। क्लाउडमा फोटो पठाइँदैन।",
         )}
       </p>
-      <h2 className="font-display text-2xl">{t("Payments and services", "भुक्तानी र सेवाहरू")}</h2>
+      <h2 className="font-display text-2xl">{t("Payments", "भुक्तानी")}</h2>
       <p>
         {t(
-          "eSewa, Khalti, Fonepay and card checkout are simulations. No money is transferred. Do not enter actual card numbers or payment credentials. Legacy cloud integrations are not part of this demonstration.",
-          "eSewa, Khalti, Fonepay र कार्ड भुक्तानी डेमो मात्र हुन्। पैसा पठाइँदैन। वास्तविक कार्ड नम्बर वा भुक्तानी विवरण नराख्नुहोस्।",
+          "All payments are simulated. Never use real card or payment credentials.",
+          "सबै भुक्तानी डेमो हुन्। वास्तविक कार्ड वा भुक्तानी विवरण नराख्नुहोस्।",
         )}
       </p>
-      <h2 className="font-display text-2xl">{t("Removing your data", "विवरण हटाउनुहोस्")}</h2>
+      <h2 className="font-display text-2xl">{t("Removing data", "विवरण हटाउनुहोस्")}</h2>
       <p>
         {t(
-          "Sign out to end your local session. Clear browser/site data to remove all demo accounts and orders in this browser profile.",
-          "सत्र समाप्त गर्न लग आउट गर्नुहोस्। सबै डेमो खाता र अर्डर हटाउन ब्राउजरको साइट डाटा हटाउनुहोस्।",
+          "Sign out to end your session. Remove your profile photo separately, or delete your account from Profile to erase your active database records. Browser storage removal does not delete the database. Backups may retain copies.",
+          "सत्र समाप्त गर्न लग आउट गर्नुहोस्। प्रोफाइल फोटो अलग हटाउन वा प्रोफाइलबाट खाता हटाउन सकिन्छ। ब्राउजर डाटा हटाउँदा डाटाबेस हट्दैन। ब्याकअपमा प्रतिलिपि रहन सक्छ।",
         )}
       </p>
       <h2 className="font-display text-2xl">{t("Limitations", "सीमितताहरू")}</h2>
       <p>
         {t(
-          "Local browser accounts are not production-grade authentication. The project does not offer real order processing or accurate physical body measurements. Use localhost or trusted HTTPS, especially when using the camera.",
-          "स्थानीय ब्राउजर खाता उत्पादनस्तरको प्रमाणीकरण होइन। परियोजनाले वास्तविक अर्डर वा सही शारीरिक नाप प्रदान गर्दैन। क्यामेरा प्रयोग गर्दा localhost वा भरपर्दो HTTPS प्रयोग गर्नुहोस्।",
+          "Local sessions are intended for an academic demonstration, not a production deployment. Use localhost or trusted HTTPS, especially with the camera.",
+          "स्थानीय सत्र शैक्षिक डेमोका लागि हो, उत्पादनका लागि होइन। क्यामेराका लागि localhost वा भरपर्दो HTTPS प्रयोग गर्नुहोस्।",
         )}
       </p>
     </article>

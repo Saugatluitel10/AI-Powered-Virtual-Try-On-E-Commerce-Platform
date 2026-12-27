@@ -20,6 +20,8 @@ export default function ProductCard({
     addItem = useCartStore((s) => s.addItem),
     [added, setAdded] = useState(false);
   const size = product.sizes[0] ?? "ONE_SIZE";
+  const busy = useCartStore((s) => s.isLoading);
+  const [failure, setFailure] = useState("");
   return (
     <article className="group min-w-0">
       <Link
@@ -61,7 +63,9 @@ export default function ProductCard({
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
           <p className="font-semibold text-[#9d1833]">{p.price(product.price)}</p>
-          {product.sizes.length > 1 ? (
+          {product.sizes.length === 0 ? (
+            <span className="text-xs text-neutral-600">{t("Sold out", "Sold out")}</span>
+          ) : product.sizes.length > 1 ? (
             <Link
               href={"/shop/" + product.id}
               className="border border-[#ded4c5] px-2 py-2 text-xs font-semibold hover:bg-[#ede3d3]"
@@ -75,8 +79,10 @@ export default function ProductCard({
           ) : (
             <button
               type="button"
-              onClick={() => {
-                addItem({
+              disabled={busy}
+              onClick={async () => {
+                setFailure("");
+                const ok = await addItem({
                   productId: product.id,
                   productName: product.name,
                   productImage: product.primaryImageUrl,
@@ -86,6 +92,10 @@ export default function ProductCard({
                   unitPrice: product.price,
                   currency: product.currency,
                 });
+                if (!ok) {
+                  setFailure(useCartStore.getState().error || "Cart unavailable.");
+                  return;
+                }
                 setAdded(true);
                 setTimeout(() => setAdded(false), 1500);
               }}
@@ -100,6 +110,11 @@ export default function ProductCard({
             </button>
           )}
         </div>
+        {failure && (
+          <p role="alert" className="mt-2 text-xs text-red-700">
+            {failure}
+          </p>
+        )}
         <span className="sr-only" role="status">
           {added ? t("Added to cart", "कार्टमा थपियो") : ""}
         </span>

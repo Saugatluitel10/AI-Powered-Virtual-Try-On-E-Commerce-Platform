@@ -3,11 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowRight, Camera, ShieldCheck, ShoppingBag } from "lucide-react";
 import ProductCard from "@/components/catalog/ProductCard";
-import { DEMO_PRODUCTS } from "@/data/demo-products";
+import { useCatalogue } from "@/lib/catalogue-context";
 import { COLLECTIONS } from "@/data/collections";
 import { useCopy } from "@/lib/storefront-i18n";
 
 export default function Home() {
+  const catalogue = useCatalogue();
   const t = useCopy();
   return (
     <>
@@ -104,7 +105,7 @@ export default function Home() {
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {DEMO_PRODUCTS.slice(30).map((product) => (
+            {catalogue.slice(30).map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>

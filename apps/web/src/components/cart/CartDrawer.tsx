@@ -9,7 +9,7 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
   const t = useCopy(),
     p = useProductText(),
     dialog = useRef<HTMLDialogElement>(null);
-  const { items, removeItem, updateQuantity, getSubtotal } = useCartStore();
+  const { items, removeItem, updateQuantity, getSubtotal, isLoading, error } = useCartStore();
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
@@ -42,6 +42,11 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
             <X />
           </button>
         </div>
+        {error && (
+          <p role="alert" className="px-5 py-2 text-red-700">
+            {error}
+          </p>
+        )}
         {items.length === 0 ? (
           <div className="grid flex-1 place-items-center px-6 text-center">
             <div>
@@ -86,7 +91,7 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
                     <div className="mt-2 flex items-center gap-2">
                       <button
                         onClick={() => updateQuantity(item.productId, item.size, item.quantity - 1)}
-                        disabled={item.quantity <= 1}
+                        disabled={isLoading || item.quantity <= 1}
                         className="grid h-10 w-10 place-items-center border border-[#ded4c5] disabled:opacity-40"
                         aria-label={t("Decrease quantity", "मात्रा घटाउनुहोस्")}
                       >
@@ -95,13 +100,14 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
                       <span className="w-6 text-center">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.productId, item.size, item.quantity + 1)}
-                        disabled={item.quantity >= 10}
+                        disabled={isLoading || item.quantity >= 10}
                         className="grid h-10 w-10 place-items-center border border-[#ded4c5] disabled:opacity-40"
                         aria-label={t("Increase quantity", "मात्रा बढाउनुहोस्")}
                       >
                         <Plus size={15} />
                       </button>
                       <button
+                        disabled={isLoading}
                         onClick={() => removeItem(item.productId, item.size)}
                         className="ml-auto grid h-10 w-10 place-items-center text-[#9d1833]"
                         aria-label={t("Remove item", "सामान हटाउनुहोस्")}

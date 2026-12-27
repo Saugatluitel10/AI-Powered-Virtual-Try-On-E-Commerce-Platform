@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { CreditCard, Loader2, Smartphone, Truck, X } from "lucide-react";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useCartStore } from "@/store/cartStore";
-import { createLocalOrder, type PaymentMethod, paymentLabel } from "@/lib/local-orders";
+import { type PaymentMethod, paymentLabel } from "@/lib/local-orders";
 import { normalizeNepaliDigits, isValidDemoCard } from "@/lib/demo-checkout";
+import { localApi } from "@/lib/local-api";
+import { useAuthStore } from "@/store/authStore";
 import { CheckoutModal } from "@/components/ui/checkout-modal";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 
@@ -33,19 +35,21 @@ export default function CheckoutPage() {
           ? "डेलिभरीमा नगद"
           : paymentLabel(method),
     );
-  const { items, getSubtotal, clearLocal } = useCartStore();
+  const { items, getSubtotal, fetchCart, isLoading } = useCartStore();
   const [method, setMethod] = useState<PaymentMethod>("fonepay");
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentState, setPaymentState] = useState<"ready" | "loading">("ready");
   const [error, setError] = useState("");
+  const user = useAuthStore((s) => s.user);
   const [customer, setCustomer] = useState({
-    fullName: "",
-    phone: "",
-    address: "",
-    city: "Kathmandu",
+    fullName: user?.name ?? "",
+    phone: user?.phone ?? "",
+    address: user?.address ?? "",
+    city: user?.city || "Kathmandu",
   });
   const [card, setCard] = useState({ name: "", number: "", expiry: "", cvv: "" });
   const submitting = useRef(false);
+  const requestId = useRef<string | null>(null);
   const paymentTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(paymentTimer.current), []);
   const subtotal = getSubtotal();
@@ -71,32 +75,17 @@ export default function CheckoutPage() {
     return true;
   }
 
-  function finishOrder() {
+  async function finishOrder() {
     try {
-      createLocalOrder({
-        customer: { ...customer, phone: normalizeNepaliDigits(customer.phone).trim() },
-        items: [...items],
-        subtotal,
-        deliveryFee,
-        total,
-        paymentMethod: method,
-        paymentStatus: method === "cod" ? "Payment on delivery" : "Demo paid",
-        ...(method === "cod"
-          ? {}
-          : {
-              transactionId: `DEMO-${method.toUpperCase()}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`,
-            }),
-      });
-      clearLocal();
+      requestId.current ??= crypto.randomUUID();
+      await localApi("orders", "POST", { requestId: requestId.current, customer, method });
+      await fetchCart();
       router.push("/checkout/confirmation");
-    } catch {
+    } catch (error) {
       submitting.current = false;
       setPaymentState("ready");
       setError(
-        t(
-          "Could not save the demo order. Check browser storage and try again.",
-          "डेमो अर्डर सुरक्षित गर्न सकिएन। ब्राउजरको भण्डारण जाँचेर फेरि प्रयास गर्नुहोस्।",
-        ),
+        t((error as Error).message, "डेमो अर्डर सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।"),
       );
     }
   }
@@ -130,6 +119,8 @@ export default function CheckoutPage() {
     setPaymentOpen(true);
   }
 
+  if (isLoading && !items.length)
+    return <p className="clo-wrap py-20">{t("Loading cart...", "कार्ट लोड हुँदैछ...")}</p>;
   if (!items.length)
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">

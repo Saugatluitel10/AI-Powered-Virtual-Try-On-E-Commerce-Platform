@@ -92,3 +92,7 @@ next-env.d.ts
 /apps/web/public/pose-poc/assets/
 /apps/web/public/pose-poc/.pose-setup-*/
 .ruff_cache/
+
+# Phase 3: private local database and generated client
+apps/web/.local/
+apps/web/src/generated/local-prisma/

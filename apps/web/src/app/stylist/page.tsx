@@ -5,7 +5,7 @@ import { Camera, ImageUp, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 import ProductCard from "@/components/catalog/ProductCard";
-import { DEMO_PRODUCTS } from "@/data/demo-products";
+import { useCatalogue } from "@/lib/catalogue-context";
 import {
   analyzePixelSample,
   recommendationReason,
@@ -21,6 +21,7 @@ const OCCASIONS = ["casual", "formal", "streetwear", "outdoor"];
 const CAMERA_TIMEOUT_MS = 8_000;
 
 export default function StylistPage() {
+  const catalogue = useCatalogue();
   const t = useCopy(),
     p = useProductText();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -39,8 +40,8 @@ export default function StylistPage() {
 
   const effectiveSection = analysis ? resolveProductSection(sectionChoice, analysis) : "unisex";
   const recommendations = useMemo(
-    () => (analysis ? recommendProducts(DEMO_PRODUCTS, analysis, sectionChoice, occasion) : []),
-    [analysis, occasion, sectionChoice],
+    () => (analysis ? recommendProducts(catalogue, analysis, sectionChoice, occasion) : []),
+    [catalogue, analysis, occasion, sectionChoice],
   );
 
   function closeCamera() {

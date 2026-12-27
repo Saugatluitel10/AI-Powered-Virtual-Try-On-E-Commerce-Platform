@@ -90,8 +90,8 @@ export default function Navbar() {
             {user ? (
               <>
                 <Link
-                  href="/orders"
-                  aria-label={t("Your orders", "तपाईंका अर्डर")}
+                  href="/profile"
+                  aria-label={t("Your profile", "तपाईंको प्रोफाइल")}
                   className="hidden h-10 w-10 place-items-center sm:grid"
                 >
                   <User size={20} />
@@ -155,6 +155,9 @@ export default function Navbar() {
             ))}
             {user && (
               <>
+                <Link href="/profile" onClick={() => setMenuOpen(false)} className="block py-3">
+                  {t("Your profile", "तपाईंको प्रोफाइल")}
+                </Link>
                 <Link href="/orders" onClick={() => setMenuOpen(false)} className="block py-3">
                   {t("Your orders", "तपाईंका अर्डर")}
                 </Link>

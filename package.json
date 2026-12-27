@@ -7,15 +7,18 @@
     "lint": "pnpm --filter frontend lint",
     "type-check": "pnpm --filter frontend type-check",
     "test": "pnpm --filter frontend test && pnpm --filter backend db:generate && pnpm --filter backend test && pnpm test:pose",
-    "db:generate": "turbo db:generate",
-    "db:migrate": "turbo db:migrate",
+    "db:generate": "pnpm --filter frontend db:generate",
+    "db:migrate": "pnpm --filter frontend db:migrate",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "test:pose": "node --test scripts/tests/*.test.mjs",
     "pose:setup": "node scripts/setup-pose-assets.mjs",
     "pose:check": "node scripts/setup-pose-assets.mjs --check",
     "check": "pnpm lint && pnpm type-check && pnpm test && pnpm build",
     "build:all": "turbo build",
-    "check:legacy": "pnpm --filter backend type-check && pnpm --filter @vtryon/config type-check && pnpm --filter @vtryon/sdk type-check && pnpm --filter @vtryon/types type-check && pnpm --filter @vtryon/sdk build && pnpm --filter @vtryon/embed build"
+    "check:legacy": "pnpm --filter backend type-check && pnpm --filter @vtryon/config type-check && pnpm --filter @vtryon/sdk type-check && pnpm --filter @vtryon/types type-check && pnpm --filter @vtryon/sdk build && pnpm --filter @vtryon/embed build",
+    "db:seed": "pnpm --filter frontend db:seed",
+    "db:reset": "pnpm --filter frontend db:reset",
+    "db:setup": "pnpm db:generate && pnpm db:migrate && pnpm db:seed"
   },
   "devDependencies": {
     "turbo": "^2.0.0",

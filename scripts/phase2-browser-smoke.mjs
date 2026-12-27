@@ -63,6 +63,13 @@ try {
     await go("/login");
     await page.getByRole("heading", { name: "Sign in to prashna.clo" }).waitFor();
     await checkLayout("login");
+    const email = `phase2-${name}-${Date.now()}@example.test`;
+    const registration = await context.request.post(new URL("/api/auth/register", base).href, {
+      data: { email, name: "Responsive Shopper", password: "DemoPass123" },
+    });
+    assert.equal(registration.status(), 201);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("DemoPass123");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL(base.href);
     await page.getByRole("heading", { name: /Rooted in Nepal/ }).waitFor();
