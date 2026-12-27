@@ -117,6 +117,17 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
       "reject anonymous, wrong password, expired and cross-origin requests; enforce admin role",
       async () => {
         assert.equal((await call(cart.GET, "cart")).res.status, 401);
+        const simulatedNextRequest = new NextRequest("http://localhost:3000/api/auth/login", {
+          method: "POST",
+          headers: {
+            host: "127.0.0.1:3000",
+            origin: "http://127.0.0.1:3000",
+            "sec-fetch-site": "same-origin",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ email: "demo@prashna.clo", password: "Demo@123" }),
+        });
+        assert.equal((await login.POST(simulatedNextRequest)).status, 200);
         assert.equal((await log("first@example.test", "wrong")).res.status, 401);
         administrator = (await log("admin@prashna.clo", "Admin@123")).cookie;
         assert.ok(administrator);

@@ -15,10 +15,20 @@ export function json(data: unknown, status = 200) {
 export function assertSameOrigin(request: NextRequest) {
   if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
   const origin = request.headers.get("origin");
-  if (
-    request.headers.get("sec-fetch-site") === "cross-site" ||
-    (origin && origin !== request.nextUrl.origin)
-  ) {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  // Next can normalize the internal URL to localhost even for a 127.0.0.1
+  // browser request. The HTTP Host header identifies the actual origin.
+  const host = request.headers.get("host") ?? request.nextUrl.host;
+  let validOrigin = !origin;
+  if (origin) {
+    try {
+      const url = new URL(origin);
+      validOrigin = url.host === host && url.protocol === request.nextUrl.protocol;
+    } catch {
+      validOrigin = false;
+    }
+  }
+  if ((fetchSite && !["same-origin", "none"].includes(fetchSite)) || !validOrigin) {
     throw new HttpError(403, "Cross-origin request rejected.");
   }
 }
