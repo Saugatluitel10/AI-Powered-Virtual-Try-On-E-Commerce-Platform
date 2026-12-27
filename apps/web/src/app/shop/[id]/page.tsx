@@ -40,11 +40,11 @@ export default function ProductPage() {
   // A unique accessory such as Dhaka Topi still has useful outfit suggestions.
   const otherProducts = catalogue.filter((item) => item.id !== product.id);
   const sameType = otherProducts.filter((item) => item.garmentType === product.garmentType);
-  const sameCollection = otherProducts.filter(
-    (item) =>
-      item.garmentType !== product.garmentType &&
-      item.collections?.some((collection) => product.collections?.includes(collection)),
-  );
+  const sharedCollectionCount = (item: (typeof catalogue)[number]) =>
+    item.collections?.filter((collection) => product.collections?.includes(collection)).length ?? 0;
+  const sameCollection = otherProducts
+    .filter((item) => item.garmentType !== product.garmentType && sharedCollectionCount(item) > 0)
+    .sort((a, b) => sharedCollectionCount(b) - sharedCollectionCount(a));
   const related = [...sameType, ...sameCollection].slice(0, 4);
   return (
     <div className="clo-wrap py-8 sm:py-12">
