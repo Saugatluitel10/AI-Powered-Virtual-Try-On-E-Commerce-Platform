@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCatalogue } from "@/lib/catalogue-context";
+import { useAuthStore } from "@/store/authStore";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 import { garmentFor } from "@/lib/try-on/garments";
 import { analysePose, DEFAULT_ADJUSTMENT, paint, type Pose, type Adjustment } from "@/lib/try-on/geometry";
@@ -30,6 +31,7 @@ const issues:Record<Issue,[string,string]> = {
 };
 export default function FittingRoom(){
   const t=useCopy(),p=useProductText(),catalogue=useCatalogue(),params=useSearchParams();
+  const accountId=useAuthStore(state=>state.user?.id);
   const supported=catalogue.filter(item=>item.isTryonEnabled&&garmentFor(item.id));
   const [choice,setChoice]=useState(params.get("product")??"");
   const selected=supported.find(item=>item.id===choice)??supported[0];
@@ -136,14 +138,14 @@ export default function FittingRoom(){
     if(input.current)input.current.value="";
   }
   async function exportResult(save:boolean){
-    if(!preview||!asset||!garment||saving)return;
+    if(!preview||!asset||!garment||saving||!accountId)return;
     setSaving(true);setIssue(null);setSaved(false);
     try{
       const out=document.createElement("canvas");out.width=preview.photo.width;out.height=preview.photo.height;
       const ctx=out.getContext("2d");if(!ctx)throw new Error("Export");
       paint(ctx,preview.photo,preview.pose,asset,garment,adjustment,"after",mask);
       const blob=await canvasBlob(out);
-      if(save){await savePreview(garment.id,blob);setSaved(true);}
+      if(save){await savePreview(garment.id,blob,accountId);setSaved(true);}
       else downloadBlob(blob,"prashna-try-on."+ (blob.type==="image/webp"?"webp":"png"));
     }catch(error){setIssue(save?(error instanceof Error&&error.message.startsWith("History is full")?"history":"save"):"export");}
     finally{setSaving(false);}

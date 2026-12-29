@@ -42,6 +42,7 @@ jobs:
         run: |
           curl --fail --location --retry 3 --max-time 60 https://storage.googleapis.com/mediapipe-assets/pose.jpg -o "$RUNNER_TEMP/pose.jpg"
           curl --fail --location --retry 3 --max-time 60 -A "prashna.clo academic CI (GitHub repository Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform)" https://upload.wikimedia.org/wikipedia/commons/8/8d/Tadasana.jpg -o "$RUNNER_TEMP/pose-licensed.jpg"
+          curl --fail --location --retry 3 --max-time 60 -A "prashna.clo academic CI (GitHub repository Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform)" https://upload.wikimedia.org/wikipedia/commons/6/62/Raaginder_Image.jpg -o "$RUNNER_TEMP/pose-licensed-portrait.jpg"
           (cd apps/web && exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000) > "$RUNNER_TEMP/prashna-server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; cat "$RUNNER_TEMP/prashna-server.log"' EXIT
@@ -53,7 +54,7 @@ jobs:
           export PHASE3_STATE_FILE="$RUNNER_TEMP/prashna-phase3-session.json"
           node scripts/phase3-browser-smoke.mjs
           export PHASE4_STATE_FILE="$RUNNER_TEMP/prashna-phase4-session.json"
-          export POSE_FIXTURE="$RUNNER_TEMP/pose.jpg" POSE_FIXTURE_2="$RUNNER_TEMP/pose-licensed.jpg"
+          export POSE_FIXTURE="$RUNNER_TEMP/pose.jpg" POSE_FIXTURE_2="$RUNNER_TEMP/pose-licensed.jpg" POSE_FIXTURE_3="$RUNNER_TEMP/pose-licensed-portrait.jpg"
           node scripts/phase4-browser-smoke.mjs
           kill "$server"
           wait "$server" || true

@@ -16,7 +16,8 @@ The CI workflow includes `scripts/phase4-browser-smoke.mjs`, using real inferenc
 
 Fixtures are downloaded at test setup, not bundled with the product:
 - [Google MediaPipe sample pose image](https://storage.googleapis.com/mediapipe-assets/pose.jpg), the official sample used in the upstream demo and Phase 1 smoke tests; use for testing only, do not redistribute.
-- [Tadasana](https://commons.wikimedia.org/wiki/File:Tadasana.jpg), Hindisign, CC BY-SA 4.0 ([license](https://creativecommons.org/licenses/by-sa/4.0/)); tested as a challenging pose, not used in storefront or demonstration artifacts.
+- [Tadasana](https://commons.wikimedia.org/wiki/File:Tadasana.jpg), Hindisign, CC BY-SA 4.0 ([license](https://creativecommons.org/licenses/by-sa/4.0/)); used as a challenging pose, not in storefront or demonstration artifacts.
+- [Raaginder Image](https://commons.wikimedia.org/wiki/File:Raaginder_Image.jpg), Raaginder, CC BY-SA 4.0 ([license](https://creativecommons.org/licenses/by-sa/4.0/)); an additional licensed portrait for acceptance of a usable pose or explicit rejection. No endorsement implied.
 
 For manual acceptance use several consented frontal photographs and separately
 test a cropped, dark, multiple-person, or side-on photo. Verify each garment
@@ -33,7 +34,4 @@ garment, not the entire set. Camera supports still-image capture, not automatic
 continuous live fitting. Save is capped at 20 previews per user; no cloud
 services or API keys are required.
 
-The Phase 4 code and automated acceptance suite are supplied for CI verification.
-The local execution environment disconnected during implementation; do not
-claim a successful build, real inference or physical-camera checkout until
-the relevant tests pass. See the current pull request's CI status.
+The initial Phase 4 [CI run #52448276978](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions/runs/52448276978) passed on 29 December 2026: lint, TypeScript, 27 frontend tests, 4 Pose Lab tests, migrations and seed, asset verification, production build, and both legacy jobs. Headless Chromium detected a usable torso on the official sample and the licensed Tadasana photograph, rendered all six garments, exercised capture with a simulated camera, comparison and adjustment, validated a mobile viewport, and blocked external browser requests. Saved previews persisted through a server restart and the tests verified authorization, viewing, download and deletion. Existing Firefox/WebKit storefront checks passed. The current revision includes an additional licensed portrait case and account-switch protection; see its CI result. Physical-camera and visual evaluation on the actual laptop remain manual demo checks.

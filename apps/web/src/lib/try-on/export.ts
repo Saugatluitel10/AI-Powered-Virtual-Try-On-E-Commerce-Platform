@@ -1,6 +1,6 @@
 import { accountHeaders, readLocalResponse } from "@/lib/local-api";
-export async function savePreview(productId:string,blob:Blob) {
-  return readLocalResponse(await fetch("/api/try-on?productId="+encodeURIComponent(productId),{method:"POST",cache:"no-store",headers:{...accountHeaders(),"Content-Type":blob.type},body:blob}));
+export async function savePreview(productId:string,blob:Blob,accountId:string) {
+  return readLocalResponse(await fetch("/api/try-on?productId="+encodeURIComponent(productId),{method:"POST",cache:"no-store",headers:{...accountHeaders(accountId),"Content-Type":blob.type},body:blob}));
 }
 export function canvasBlob(canvas:HTMLCanvasElement):Promise<Blob>{
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Export failed")),"image/webp",.88));

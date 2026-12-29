@@ -276,7 +276,7 @@ pnpm --filter frontend exec next dev --port 3001
 | 7 — Local administration | Catalogue, inventory, order and user management                                          |
 | 8 — Final demo           | End-to-end acceptance, evaluation, project documentation and presentation                |
 
-Phases 1–3 are implemented on the local-demo path. Phase 4 adds a photo-first AI-assisted fitting room; check the Phase 4 CI results before treating the new implementation as demo-verified. The final audit adds
+Phases 1–3 are implemented on the local-demo path. Phase 4 adds a photo-first AI-assisted fitting room with passing automated real-model/browser acceptance (see the Phase 4 checklist and current CI). Perform physical-camera and visual checks on the actual demo machine. The final audit adds
 validated profile photos, synchronized shopping state, receipt access and
 Firefox/WebKit storefront smoke tests. Phases 5–8 are planned, not implemented features. The final demonstration
 must distinguish garment overlay from photorealistic try-on, and simulated

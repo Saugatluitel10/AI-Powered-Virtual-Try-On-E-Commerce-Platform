@@ -86,11 +86,12 @@ try{
     await page.getByRole("button",{name:"Save preview locally"}).click();await page.getByText("Preview saved to your history.").waitFor();
     const invalid=await context.request.post(url("/api/try-on?productId=demo-2"),{data:Buffer.from("bad"),headers:{"Content-Type":"image/webp"}});
     assert.equal(invalid.status(),415);
+    assert.equal((await context.request.get(url("/api/try-on"),{headers:{"X-Prashna-Account":"different-account"}})).status(),409);
     const unsupported=await context.request.post(url("/api/try-on?productId=demo-33"),{data:Buffer.from("bad")});assert.equal(unsupported.status(),400);
-    if(process.env.POSE_FIXTURE_2){
-      await page.getByLabel("Upload photo").setInputFiles(process.env.POSE_FIXTURE_2);
+    for(const licensed of [process.env.POSE_FIXTURE_2,process.env.POSE_FIXTURE_3].filter(Boolean)){
+      await page.getByLabel("Upload photo").setInputFiles(licensed);
       await Promise.race([status().waitFor({timeout:120_000}),page.getByText(/No reliable frontal torso|More than one person|too dark/).waitFor({timeout:120_000})]);
-      if(await status().isVisible()) console.log("PASS: second licensed photograph detected locally.");
+      if(await status().isVisible()) console.log("PASS: licensed photograph detected locally.");
       else{const message=await page.getByText(/No reliable frontal torso|More than one person|too dark/).innerText();assert.match(message,/No reliable frontal torso|More than one person|too dark/);console.log("PASS: second licensed photograph processed with explicit rejection:",message);}
     }
     await page.setViewportSize({width:390,height:844});

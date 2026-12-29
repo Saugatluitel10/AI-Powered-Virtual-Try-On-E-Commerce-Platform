@@ -3,31 +3,34 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 import { accountHeaders, localApi, readLocalResponse } from "@/lib/local-api";
+import { useAuthStore } from "@/store/authStore";
 import { downloadBlob } from "@/lib/try-on/export";
 type Session={id:string;productId:string;createdAt:string;product:{name:string;nameNe:string|null}};
 export default function History(){
   const t=useCopy(),p=useProductText();
+  const accountId=useAuthStore(state=>state.user?.id);
   const [sessions,setSessions]=useState<Session[]|null>(null),[error,setError]=useState(false),[busy,setBusy]=useState(false);
   const [selected,setSelected]=useState<{id:string;url:string}|null>(null);
   const urlRef=useRef(""),seq=useRef(0);
   const [reload,setReload]=useState(0);
   useEffect(()=>{
     let alive=true;
-    localApi<{sessions:Session[]}>("try-on").then(data=>{if(alive)setSessions(data.sessions);}).catch(()=>{if(alive)setError(true);});
+    localApi<{sessions:Session[]}>("try-on","GET",undefined,accountId).then(data=>{if(alive)setSessions(data.sessions);}).catch(()=>{if(alive)setError(true);});
     return()=>{alive=false;};
-  },[reload]);
+  },[reload,accountId]);
   useEffect(()=>()=>{seq.current++;if(urlRef.current)URL.revokeObjectURL(urlRef.current);},[]);
   function close(){if(urlRef.current)URL.revokeObjectURL(urlRef.current);urlRef.current="";setSelected(null);}
   async function act(id:string,action:"view"|"download"|"delete"){
+    if(!accountId)return;
     const token=++seq.current;setBusy(true);setError(false);
     try{
       if(action==="delete"){
-        await localApi("try-on?id="+encodeURIComponent(id),"DELETE");
+        await localApi("try-on?id="+encodeURIComponent(id),"DELETE",undefined,accountId);
         if(token!==seq.current)return;
         if(selected?.id===id)close();
         setSessions(old=>old?.filter(s=>s.id!==id)??[]);
       }else{
-        const response=await fetch("/api/try-on?id="+encodeURIComponent(id),{headers:accountHeaders(),cache:"no-store"});
+        const response=await fetch("/api/try-on?id="+encodeURIComponent(id),{headers:accountHeaders(accountId),cache:"no-store"});
         if(!response.ok)await readLocalResponse(response);
         const blob=await response.blob();if(token!==seq.current)return;
         if(action==="download")downloadBlob(blob,"prashna-try-on.webp");
