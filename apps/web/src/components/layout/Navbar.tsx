@@ -42,6 +42,7 @@ export default function Navbar() {
     { href: "/shop", label: t("Shop", "किनमेल") },
     { href: "/#collections", label: t("Collections", "संग्रहहरू") },
     { href: "/stylist", label: t("Style Match", "स्टाइल म्याच") },
+    { href: "/try-on", label: t("Fitting room", "फिटिङ रुम") },
   ];
   return (
     <>
@@ -62,7 +63,7 @@ export default function Navbar() {
           </Link>
           <nav
             aria-label={t("Main navigation", "मुख्य नेभिगेसन")}
-            className="hidden items-center gap-9 lg:flex"
+            className="hidden items-center gap-5 lg:flex"
           >
             {links.map((l) => (
               <Link

@@ -23,8 +23,8 @@ export default function PrivacyPolicyPage() {
       <h2 className="font-display text-2xl">{t("Photographs", "फोटोहरू")}</h2>
       <p>
         {t(
-          "Style Match and Pose Lab analyse images in the browser. Profile photos are saved privately in the local database. No photos are sent to a cloud service.",
-          "स्टाइल म्याच र पोज ल्याबले फोटो ब्राउजरमा विश्लेषण गर्छन्। प्रोफाइल फोटो स्थानीय डाटाबेसमा सुरक्षित हुन्छ। क्लाउडमा फोटो पठाइँदैन।",
+          "Style Match, Pose Lab and the fitting room analyse images in the browser. Original fitting-room photos are not uploaded or retained. Only previews you explicitly save and profile photos are kept privately in the local SQLite database. Delete saved previews from Try-on history. No photos are sent to a cloud service.",
+          "स्टाइल म्याच, पोज ल्याब र फिटिङ रुमले फोटो ब्राउजरमा विश्लेषण गर्छन्। मूल फोटो अपलोड हुँदैन। तपाईंले सुरक्षित गरेका प्रिभ्यु र प्रोफाइल फोटो मात्र स्थानीय SQLite डाटाबेसमा रहन्छन्। इतिहासबाट प्रिभ्यु हटाउन सकिन्छ। क्लाउडमा फोटो पठाइँदैन।",
         )}
       </p>
       <h2 className="font-display text-2xl">{t("Payments", "भुक्तानी")}</h2>

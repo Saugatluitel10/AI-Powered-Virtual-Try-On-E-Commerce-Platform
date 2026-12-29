@@ -160,6 +160,50 @@ local shopping flow, simulated eSewa checkout, and real Pose Lab inference
 See [Phase 1 verification](docs/phase-1-verification.md) for current results
 and outstanding acceptance checks.
 
+## Phase 4 — AI-assisted virtual fitting room
+
+The fitting room at `/try-on` uses the same pinned local MediaPipe Pose
+Landmarker Lite model and WASM runtime as Pose Lab. First install the
+application and seed SQLite, then (once, while online):
+
+```bash
+pnpm db:setup
+pnpm pose:setup
+pnpm pose:check
+pnpm dev
+```
+
+Open the fitting room from the navigation or a supported product's **Try On**
+link. Upload a JPEG, PNG or WebP photograph (maximum 6 MB/20 megapixels;
+minimum 200 × 200); alternatively capture a still from the camera on localhost
+or trusted HTTPS. Use a frontal, well-lit, single-person photo showing both
+shoulders and hips. See landmark analysis and compare before/after; use the
+alignment sliders if necessary. Six original transparent garment illustrations
+cover T-shirts, shirts, jackets, sweatshirts and two Nepali kurtas. Only those
+products expose Try On. The illustrations approximate the catalogue, not its
+exact fabric, physical measurements, or full outfit. Unlike generative garment
+replacement, this does not remove existing clothing, simulate drape, or
+guarantee fit. The optional foreground hand mask is a conservative approximation.
+
+After setup no internet is required for the pose model or the store. Photos
+and landmarks remain in memory. Explicit **Save preview locally** saves only
+the rendered preview as a private, bounded WebP BLOB (up to 20 previews per
+account). The saved preview contains the customer's likeness; use only photos
+you have permission to use. Download or delete from **Try-on history**; account
+deletion also removes its active records, although backups may retain copies.
+Clear the input photo or leave the page to discard the unsaved preview.
+Continuous video inference is intentionally not exposed; camera capture uses
+the same validated still-photo pipeline as upload. 
+
+Runtime: [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe)
+(Apache-2.0 project; preserve license/notice); pretrained model:
+[official model documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker).
+The runtime and model are installed locally rather than redistributed in Git.
+Original garment SVGs were authored for this project.
+
+See [Phase 4 technical/demo checklist](docs/phase-4-try-on.md) for tests,
+fixture attributions, and current verification status.
+
 ## Verification commands
 
 ```bash
@@ -232,10 +276,9 @@ pnpm --filter frontend exec next dev --port 3001
 | 7 — Local administration | Catalogue, inventory, order and user management                                          |
 | 8 — Final demo           | End-to-end acceptance, evaluation, project documentation and presentation                |
 
-Phases 1–3 are implemented on the local-demo path. The final audit adds
+Phases 1–3 are implemented on the local-demo path. Phase 4 adds a photo-first AI-assisted fitting room; check the Phase 4 CI results before treating the new implementation as demo-verified. The final audit adds
 validated profile photos, synchronized shopping state, receipt access and
-Firefox/WebKit storefront smoke tests. The remaining
-phases are planned, not implemented features. The final demonstration
+Firefox/WebKit storefront smoke tests. Phases 5–8 are planned, not implemented features. The final demonstration
 must distinguish garment overlay from photorealistic try-on, and simulated
 payments from real payment integrations.
 

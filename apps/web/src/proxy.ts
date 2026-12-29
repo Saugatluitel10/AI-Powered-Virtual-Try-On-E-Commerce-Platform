@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const LEGACY_ROUTES: Array<[RegExp, string]> = [
   [/^\/(admin|dashboard|brand|developers)(\/|$)/, "/"],
-  [/^\/(analysis|embed\/tryon|try-on\/history|upload)(\/|$)/, "/stylist"],
+  [/^\/(analysis|embed\/tryon|upload)(\/|$)/, "/stylist"],
   [/^\/(wardrobe|wishlist)(\/|$)/, "/shop"],
   [/^\/(notifications|onboarding|settings)(\/|$)/, "/"],
   [/^\/orders\/[^/]+$/, "/orders"],

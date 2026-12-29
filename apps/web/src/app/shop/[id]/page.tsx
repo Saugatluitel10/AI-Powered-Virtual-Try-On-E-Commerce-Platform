@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Check, ShoppingBag } from "lucide-react";
 import { useState } from "react";
+import { garmentFor } from "@/lib/try-on/garments";
 import { useCatalogue } from "@/lib/catalogue-context";
 import { COLLECTIONS } from "@/data/collections";
 import { useCartStore } from "@/store/cartStore";
@@ -153,6 +154,11 @@ export default function ProductPage() {
           <p role="status" className="sr-only">
             {added ? t("Added to cart", "कार्टमा थपियो") : ""}
           </p>
+          {product.isTryonEnabled && garmentFor(product.id) && (
+            <Link href={"/try-on?product=" + product.id} className="clo-btn clo-btn-outline mt-3 w-full">
+              {t("Try On", "लगाएर हेर्नुहोस्")}
+            </Link>
+          )}
           <Link href="/checkout" className="clo-btn clo-btn-outline mt-3 w-full">
             {t("Go to checkout", "चेकआउटमा जानुहोस्")}
           </Link>
