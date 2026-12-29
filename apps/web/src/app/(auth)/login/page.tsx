@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useCopy } from "@/lib/storefront-i18n";
+import { useCopy, useLocalErrorText } from "@/lib/storefront-i18n";
 export default function LoginPage() {
+  const localError = useLocalErrorText();
   const t = useCopy(),
     router = useRouter(),
     params = useSearchParams(),
@@ -23,8 +24,7 @@ export default function LoginPage() {
     setError("");
     const result = await signIn(email, password);
     setLoading(false);
-    if (result.error)
-      setError(t(result.error.message, "लग इन असफल भयो। इमेल र पासवर्ड जाँच गर्नुहोस्।"));
+    if (result.error) setError(localError(result.error.message));
     else {
       const requested = params.get("next");
       router.push(

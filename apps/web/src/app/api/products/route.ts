@@ -1,3 +1,4 @@
+import { garmentFor } from "@/lib/try-on/garments";
 import { db } from "@/lib/server/db";
 import { handler, json } from "@/lib/server/http";
 import type { Product } from "@/types/product";
@@ -12,6 +13,7 @@ export const GET = handler(async () => {
     void displayOrder;
     return {
       ...row,
+      isTryonEnabled: row.isTryonEnabled && Boolean(garmentFor(row.id)),
       nameNe: row.nameNe ?? undefined,
       descriptionNe: row.descriptionNe ?? undefined,
       garmentType: categoryId,

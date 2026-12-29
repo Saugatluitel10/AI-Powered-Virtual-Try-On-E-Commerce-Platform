@@ -1,3 +1,4 @@
+import { garmentFor } from "../lib/try-on/garments";
 import { COLLECTIONS, NE_NAMES, NE_DESCRIPTION } from "./collections";
 import type { Product } from "@/types/product";
 
@@ -431,7 +432,7 @@ export const DEMO_PRODUCTS: Product[] = SEEDS.map((product, index) => ({
   sizes: product.sizes,
   gender: product.gender,
   garmentType: product.garmentType,
-  isTryonEnabled: product.garmentType !== "accessories",
+  isTryonEnabled: Boolean(garmentFor(`demo-${index + 1}`)),
   suitableBodyTypes: ["RECTANGLE", "HOURGLASS", "PEAR", "APPLE"],
   primaryImageUrl: product.image,
   brandName: product.brandName,

@@ -6,12 +6,14 @@ import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 import { StorefrontSkeleton } from "@/components/ui/storefront";
 import { CatalogueContext } from "@/lib/catalogue-context";
-import { localApi, AUTH_CHANGED } from "@/lib/local-api";
+import { localApi, AUTH_CHANGED, CART_CHANGED, CATALOGUE_CHANGED } from "@/lib/local-api";
+import { useCopy } from "@/lib/storefront-i18n";
 import type { LocalUser } from "@/lib/local-auth";
 import type { Product } from "@/types/product";
 const PUBLIC_PATHS = new Set(["/login", "/signup", "/privacy"]);
 
 export default function Providers({ children }: { children: React.ReactNode }) {
+  const t = useCopy();
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } }),
   );
@@ -61,9 +63,29 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       queryClient.clear();
       window.location.reload();
     };
+    let live = true;
+    let catalogueRequest = 0;
+    const refreshCatalogue = async () => {
+      const sequence = ++catalogueRequest;
+      try {
+        const { products } = await localApi<{ products: Product[] }>("products");
+        if (live && !invalidated && sequence === catalogueRequest) setCatalogue(products);
+      } catch {
+        /* keep last known catalogue; checkout still validates server stock */
+      }
+    };
+    const refreshCart = () => {
+      const auth = useAuthStore.getState();
+      // Preserve the reviewed quote while checkout is open. The API rejects stale quotes.
+      if (!invalidated && !auth.loading && auth.user && window.location.pathname !== "/checkout")
+        void useCartStore.getState().fetchCart(auth.user.id);
+    };
     const onStorage = (event: StorageEvent) => {
       if (event.key === AUTH_CHANGED) invalidate();
+      if (event.key === CART_CHANGED) refreshCart();
+      if (event.key === CATALOGUE_CHANGED) void refreshCatalogue();
     };
+    const onCatalogueChange = () => void refreshCatalogue();
     const checkSession = async () => {
       if (
         checking ||
@@ -73,9 +95,20 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       )
         return;
       checking = true;
+      const previousId = useAuthStore.getState().user?.id;
       try {
         const { user: current } = await localApi<{ user: LocalUser | null }>("auth/session");
-        if (current?.id !== useAuthStore.getState().user?.id) invalidate();
+        if (
+          !live ||
+          useAuthStore.getState().loading ||
+          previousId !== useAuthStore.getState().user?.id
+        )
+          return;
+        if (current?.id !== previousId) invalidate();
+        else {
+          refreshCart();
+          void refreshCatalogue();
+        }
       } catch {
         /* offline: private API requests still require a valid session */
       } finally {
@@ -83,13 +116,18 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       }
     };
     window.addEventListener(AUTH_CHANGED, invalidate);
+    window.addEventListener(CATALOGUE_CHANGED, onCatalogueChange);
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", checkSession);
+    window.addEventListener("pageshow", checkSession);
     document.addEventListener("visibilitychange", checkSession);
     return () => {
+      live = false;
       window.removeEventListener(AUTH_CHANGED, invalidate);
+      window.removeEventListener(CATALOGUE_CHANGED, onCatalogueChange);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", checkSession);
+      window.removeEventListener("pageshow", checkSession);
       document.removeEventListener("visibilitychange", checkSession);
     };
   }, [queryClient]);
@@ -100,9 +138,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<StorefrontSkeleton />}>
           {error ? (
             <div className="clo-wrap py-20">
-              <p role="alert">{error}</p>
+              <p role="alert">
+                {t(error, "स्थानीय डाटाबेस उपलब्ध छैन। pnpm db:setup चलाएर पुनः लोड गर्नुहोस्।")}
+              </p>
               <button className="clo-btn mt-4" onClick={() => window.location.reload()}>
-                Retry
+                {t("Retry", "फेरि प्रयास गर्नुहोस्")}
               </button>
             </div>
           ) : pending ? (

@@ -90,3 +90,36 @@ export function useOrderText() {
       )[value] || value,
     );
 }
+
+// Translate common server messages without exposing raw validator wording in Nepali.
+const NE_LOCAL_ERRORS: Record<string, string> = {
+  "Sign in required.": "लग इन गर्नुहोस्।",
+  "Invalid email or password.": "इमेल वा पासवर्ड मिलेन।",
+  "Incorrect password.": "पासवर्ड मिलेन।",
+  "Too many attempts. Try again in 10 minutes.":
+    "धेरै प्रयास भयो। १० मिनेटपछि फेरि प्रयास गर्नुहोस्।",
+  "A record with these details already exists.": "यी विवरण पहिले नै दर्ता भएका छन्।",
+  "Requested quantity is unavailable.": "मागिएको मात्रा उपलब्ध छैन।",
+  "Product size not found.": "यो साइज उपलब्ध छैन।",
+  "Your cart is empty.": "तपाईंको कार्ट खाली छ।",
+  "Your cart or prices changed. Review your cart before checking out.":
+    "कार्ट वा मूल्य परिवर्तन भयो। चेकआउट अघि कार्ट जाँच गर्नुहोस्।",
+  "Some items are no longer available. Update your cart.":
+    "केही सामान उपलब्ध छैनन्। कार्ट अद्यावधिक गर्नुहोस्।",
+  "Order not found.": "अर्डर भेटिएन।",
+  "Request too large.": "फाइल वा अनुरोध धेरै ठूलो छ।",
+  "Choose a valid static JPG, PNG or WebP image (maximum 20 megapixels).":
+    "मान्य JPG, PNG वा WebP स्थिर फोटो छान्नुहोस् (अधिकतम २० मेगापिक्सेल)।",
+  "Password exceeds bcrypt's 72-byte limit": "पासवर्डको लम्बाइ ७२ बाइटभन्दा बढी हुनु हुँदैन।",
+  "Use an uppercase letter and a number": "ठूलो अंग्रेजी अक्षर र अंक प्रयोग गर्नुहोस्।",
+  "Local database request failed. Please try again.":
+    "स्थानीय डाटाबेसमा अनुरोध असफल भयो। फेरि प्रयास गर्नुहोस्।",
+};
+export function useLocalErrorText() {
+  const t = useCopy();
+  return (message: string) =>
+    t(
+      message,
+      NE_LOCAL_ERRORS[message] ?? "अनुरोध पूरा भएन। विवरण जाँच गरेर फेरि प्रयास गर्नुहोस्।",
+    );
+}

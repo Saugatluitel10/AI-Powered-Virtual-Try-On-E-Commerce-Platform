@@ -7,13 +7,16 @@ import { CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { paymentLabel, type LocalOrder } from "@/lib/local-orders";
 import { localApi } from "@/lib/local-api";
-import { useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
+import { useLocalErrorText, useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
 
 export default function ConfirmationPage() {
-  const orderId = useSearchParams().get("id");
-  return <OrderConfirmation key={orderId ?? ""} orderId={orderId} />;
+  const params = useSearchParams();
+  const orderId = params.get("id");
+  const receipt = params.get("view") === "receipt";
+  return <OrderConfirmation key={orderId ?? ""} orderId={orderId} receipt={receipt} />;
 }
-function OrderConfirmation({ orderId }: { orderId: string | null }) {
+function OrderConfirmation({ orderId, receipt }: { orderId: string | null; receipt: boolean }) {
+  const localError = useLocalErrorText();
   const t = useCopy(),
     p = useProductText(),
     status = useOrderText();
@@ -40,7 +43,7 @@ function OrderConfirmation({ orderId }: { orderId: string | null }) {
   if (error)
     return (
       <p role="alert" className="clo-wrap py-20">
-        {error}
+        {localError(error)}
       </p>
     );
   if (!loaded)
@@ -68,7 +71,9 @@ function OrderConfirmation({ orderId }: { orderId: string | null }) {
           {t("Order confirmed", "अर्डर पुष्टि भयो")}
         </p>
         <h1 className="mt-2 font-display text-4xl">
-          {t("Thank you for your order.", "तपाईंको अर्डरको लागि धन्यवाद।")}
+          {receipt
+            ? t("Order details", "अर्डर विवरण")
+            : t("Thank you for your order.", "तपाईंको अर्डरको लागि धन्यवाद।")}
         </h1>
         <p className="mt-3 text-neutral-500">
           {order.id} · {p.date(order.createdAt)}
@@ -105,6 +110,8 @@ function OrderConfirmation({ orderId }: { orderId: string | null }) {
           ))}
         </div>
         <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+          <Info label={t("Subtotal", "उपकुल")} value={p.price(order.subtotal)} />
+          <Info label={t("Delivery fee", "डेलिभरी शुल्क")} value={p.price(order.deliveryFee)} />
           <Info label={t("Total", "कुल")} value={p.price(order.total)} />
           <Info
             label={t("Payment Method", "भुक्तानी विधि")}
@@ -128,7 +135,20 @@ function OrderConfirmation({ orderId }: { orderId: string | null }) {
           </p>
         )}
       </div>
-      <div className="mt-8 text-center">
+      <div className="clo-panel mt-6 p-5 sm:p-8">
+        <h2 className="font-display text-2xl">
+          {t("Delivery details (demo)", "डेलिभरी विवरण (डेमो)")}
+        </h2>
+        <p className="mt-3">{order.customer.fullName}</p>
+        <p>
+          {order.customer.address}, {order.customer.city}
+        </p>
+        <p>{order.customer.phone}</p>
+      </div>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link href="/orders" className="clo-btn clo-btn-outline">
+          {t("Your orders", "तपाईंका अर्डर")}
+        </Link>
         <Link href="/shop" className="clo-btn">
           {t("Continue shopping", "किनमेल जारी राख्नुहोस्")}
         </Link>

@@ -9,10 +9,15 @@ import { useCartStore } from "@/store/cartStore";
 import { type PaymentMethod, paymentLabel } from "@/lib/local-orders";
 import { normalizeNepaliDigits, isValidDemoCard } from "@/lib/demo-checkout";
 import type { LocalOrder } from "@/lib/local-orders";
-import { localApi, LocalApiError } from "@/lib/local-api";
+import {
+  localApi,
+  LocalApiError,
+  broadcastCartChange,
+  broadcastCatalogueChange,
+} from "@/lib/local-api";
 import { useAuthStore } from "@/store/authStore";
 import { CheckoutModal } from "@/components/ui/checkout-modal";
-import { useCopy, useProductText } from "@/lib/storefront-i18n";
+import { useCopy, useProductText, useLocalErrorText } from "@/lib/storefront-i18n";
 
 const DELIVERY_FEE = 150;
 const paymentMethods: { id: PaymentMethod; note: string }[] = [
@@ -25,6 +30,7 @@ const paymentMethods: { id: PaymentMethod; note: string }[] = [
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const localError = useLocalErrorText();
   const t = useCopy(),
     p = useProductText();
   const pay = (method: PaymentMethod) =>
@@ -91,6 +97,8 @@ export default function CheckoutPage() {
         method,
         quote,
       });
+      broadcastCartChange();
+      broadcastCatalogueChange();
       router.push("/checkout/confirmation?id=" + encodeURIComponent(order.id));
       await fetchCart();
     } catch (error) {
@@ -104,10 +112,9 @@ export default function CheckoutPage() {
         requestId.current = null;
         setPaymentOpen(false);
         await fetchCart();
+        broadcastCatalogueChange();
       }
-      setError(
-        t((error as Error).message, "डेमो अर्डर सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।"),
-      );
+      setError(localError((error as Error).message));
     }
   }
 

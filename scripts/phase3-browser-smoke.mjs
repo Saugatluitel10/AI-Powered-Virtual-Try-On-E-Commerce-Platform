@@ -59,10 +59,46 @@ try {
     const order = (await (await context.request.get(new URL("/api/orders", base).href)).json())
       .orders[0];
     assert.equal(new URL(page.url()).searchParams.get("id"), order.id);
+    await page.getByRole("link", { name: "Your orders", exact: true }).last().click();
+    await page.getByRole("link", { name: "View order details" }).click();
+    await page.getByRole("heading", { name: "Order details", exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("id"), order.id);
+    await page.getByText("Demo Address, Kathmandu", { exact: true }).waitFor();
     await go("/shop/demo-2");
     await page.getByRole("button", { name: "M", exact: true }).click();
     await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     await page.getByRole("button", { name: "Added to cart" }).waitFor();
+    // In the same account, a second tab changes the cart and the first tab catches up.
+    const shoppingTab = await context.newPage();
+    await shoppingTab.goto(new URL("/shop/demo-2", base).href);
+    await shoppingTab.getByRole("button", { name: "M", exact: true }).click();
+    await shoppingTab.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await shoppingTab.getByRole("button", { name: "Added to cart" }).waitFor();
+    await page.getByRole("button", { name: "Cart with 2 items" }).waitFor();
+    await shoppingTab.getByRole("button", { name: "Cart with 2 items" }).click();
+    await shoppingTab.getByRole("button", { name: "Decrease quantity" }).click();
+    await page.getByRole("button", { name: "Cart with 1 items" }).waitFor();
+    await shoppingTab.close();
+    // A checkout review in one tab keeps its original quote if another tab edits it.
+    await go("/checkout");
+    await page.getByRole("heading", { name: "Checkout", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Cart with 1 items" }).waitFor();
+    const competing = await context.newPage();
+    await competing.goto(new URL("/shop/demo-2", base).href);
+    await competing.getByRole("button", { name: "M", exact: true }).click();
+    await competing.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await competing.getByRole("button", { name: "Added to cart" }).waitFor();
+    await page.getByRole("button", { name: /Cash on Delivery Demo/i }).click();
+    await page.getByRole("button", { name: "Confirm order", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "Your cart or prices changed" }).waitFor();
+    assert.equal(
+      (await (await context.request.get(new URL("/api/orders", base).href)).json()).orders.length,
+      1,
+    );
+    await competing.getByRole("button", { name: "Cart with 2 items" }).click();
+    await competing.getByRole("button", { name: "Decrease quantity" }).click();
+    await competing.getByRole("button", { name: "Cart with 1 items" }).waitFor();
+    await competing.close();
     await context.storageState({ path: stateFile });
     // Register and use second customer in a separate browsing context.
     const second = await browser.newContext();
@@ -86,6 +122,9 @@ try {
       (await second.request.get(new URL("/api/admin/summary", base).href)).status(),
       403,
     );
+    const customerPage = await second.newPage();
+    await customerPage.goto(new URL("/local-admin", base).href);
+    await customerPage.getByRole("heading", { name: "Administrator access required" }).waitFor();
     await second.close();
     // Same browser storage and cookies: switching account in another tab must
     // invalidate private UI and stale account mutations.
@@ -131,6 +170,7 @@ try {
     await adminPage.waitForURL(base.href);
     await adminPage.goto(new URL("/local-admin", base).href);
     await adminPage.getByRole("heading", { name: "Local admin overview" }).waitFor();
+    await adminPage.getByText("Stock units", { exact: true }).waitFor();
     await admin.close();
     console.log(
       "PASS: registration, profile edit, password rotation, local checkout, account isolation and administrator overview.",

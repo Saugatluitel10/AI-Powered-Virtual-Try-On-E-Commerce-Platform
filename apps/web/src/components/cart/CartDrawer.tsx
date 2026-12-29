@@ -4,8 +4,9 @@ import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useCartStore } from "@/store/cartStore";
-import { useCopy, useProductText } from "@/lib/storefront-i18n";
+import { useLocalErrorText, useCopy, useProductText } from "@/lib/storefront-i18n";
 export default function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const localError = useLocalErrorText();
   const t = useCopy(),
     p = useProductText(),
     dialog = useRef<HTMLDialogElement>(null);
@@ -45,7 +46,7 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
         </div>
         {error && (
           <div className="px-5 py-2 text-red-700">
-            <p role="alert">{error}</p>
+            <p role="alert">{localError(error)}</p>
             <button disabled={isLoading} onClick={() => void fetchCart()} className="underline">
               {t("Refresh cart", "कार्ट पुनः लोड गर्नुहोस्")}
             </button>

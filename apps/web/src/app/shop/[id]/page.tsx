@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Check, ShoppingBag } from "lucide-react";
 import { useState } from "react";
+import { garmentFor } from "@/lib/try-on/garments";
 import { useCatalogue } from "@/lib/catalogue-context";
 import { COLLECTIONS } from "@/data/collections";
 import { useCartStore } from "@/store/cartStore";
 import ProductCard from "@/components/catalog/ProductCard";
 import { EmptyState } from "@/components/ui/storefront";
-import { useCopy, useProductText } from "@/lib/storefront-i18n";
+import { useLocalErrorText, useCopy, useProductText } from "@/lib/storefront-i18n";
 export default function ProductPage() {
   const catalogue = useCatalogue();
+  const localError = useLocalErrorText();
   const { id } = useParams<{ id: string }>(),
     t = useCopy(),
     p = useProductText();
@@ -86,7 +88,11 @@ export default function ProductPage() {
             ))}
           </dl>
           <div className="mt-7">
-            <p className="text-sm font-semibold">{t("Select size", "साइज छान्नुहोस्")}</p>
+            <p className="text-sm font-semibold">
+              {product.sizes.length
+                ? t("Select size", "साइज छान्नुहोस्")
+                : t("All sizes are sold out", "सबै साइज सकिएका छन्")}
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {product.sizes.map((s) => (
                 <button
@@ -134,18 +140,25 @@ export default function ProductPage() {
                 <ShoppingBag size={19} />
                 {selectedSize
                   ? t("Add to cart", "कार्टमा थप्नुहोस्")
-                  : t("Choose a size", "साइज छान्नुहोस्")}
+                  : product.sizes.length
+                    ? t("Choose a size", "साइज छान्नुहोस्")
+                    : t("Sold out", "सकियो")}
               </>
             )}
           </button>
           {cartError && (
             <p role="alert" className="mt-3 text-sm text-red-700">
-              {cartError}
+              {localError(cartError)}
             </p>
           )}
           <p role="status" className="sr-only">
             {added ? t("Added to cart", "कार्टमा थपियो") : ""}
           </p>
+          {product.isTryonEnabled && garmentFor(product.id) && (
+            <Link href={"/try-on?product=" + product.id} className="clo-btn clo-btn-outline mt-3 w-full">
+              {t("Try On", "लगाएर हेर्नुहोस्")}
+            </Link>
+          )}
           <Link href="/checkout" className="clo-btn clo-btn-outline mt-3 w-full">
             {t("Go to checkout", "चेकआउटमा जानुहोस्")}
           </Link>

@@ -2,21 +2,26 @@ import { db } from "@/lib/server/db";
 import { requireUser, userDto, userFields } from "@/lib/server/auth";
 import { handler, HttpError, json, limitedBytes } from "@/lib/server/http";
 import { NextResponse } from "next/server";
-function imageType(bytes: Buffer) {
-  if (
-    bytes.length >= 12 &&
-    bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-  )
-    return "image/png";
-  if (bytes.length >= 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255)
-    return "image/jpeg";
-  if (
-    bytes.length >= 12 &&
-    bytes.toString("ascii", 0, 4) === "RIFF" &&
-    bytes.toString("ascii", 8, 12) === "WEBP"
-  )
-    return "image/webp";
-  return null;
+import sharp from "sharp";
+
+async function safeAvatar(bytes: Buffer) {
+  try {
+    const image = sharp(bytes, { limitInputPixels: 20_000_000, failOn: "warning" });
+    const metadata = await image.metadata();
+    if (!["jpeg", "png", "webp"].includes(metadata.format ?? "") || (metadata.pages ?? 1) !== 1)
+      throw new Error("Unsupported image format");
+    // Decode fully, correct orientation, strip EXIF/GPS metadata and store a small static image.
+    return await image
+      .rotate()
+      .resize(512, 512, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toBuffer();
+  } catch {
+    throw new HttpError(
+      415,
+      "Choose a valid static JPG, PNG or WebP image (maximum 20 megapixels).",
+    );
+  }
 }
 export const GET = handler(async (request) => {
   const user = await requireUser(request);
@@ -36,13 +41,12 @@ export const GET = handler(async (request) => {
 export const POST = handler(async (request) => {
   const user = await requireUser(request);
   const bytes = await limitedBytes(request, 2 * 1024 * 1024);
-  const avatarType = imageType(bytes);
-  if (!avatarType) throw new HttpError(415, "Choose a JPG, PNG or WebP image.");
+  const avatar = await safeAvatar(bytes);
   return json({
     user: userDto(
       await db.user.update({
         where: { id: user.id },
-        data: { avatar: bytes, avatarType },
+        data: { avatar: new Uint8Array(avatar), avatarType: "image/webp" },
         select: userFields,
       }),
     ),

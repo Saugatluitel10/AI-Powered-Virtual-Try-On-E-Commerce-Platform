@@ -1,151 +1,57 @@
 "use client";
-
-import { useState, useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { Camera, Loader2, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import api from "@/lib/api";
-
-interface TryOnResult {
-  id: string;
-  productId: string;
-  productName: string;
-  productSlug: string;
-  productImage: string | null;
-  resultImageUrl: string | null;
-  status: string;
-  qualityRating: number | null;
-  createdAt: string;
-}
-
-export default function TryOnHistoryPage() {
-  const [results, setResults] = useState<TryOnResult[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-
-  useEffect(() => {
-    loadHistory(page);
-  }, [page]);
-
-  async function loadHistory(p: number) {
-    setLoading(true);
-    try {
-      const res = await api.get<{
-        data: {
-          items: TryOnResult[];
-          total: number;
-          page: number;
-          pageSize: number;
-          totalPages: number;
-        };
-      }>(`/try-on/history?page=${p}&pageSize=12`);
-      setResults(res.data.data.items);
-      setTotalPages(res.data.data.totalPages);
-    } catch {
-    } finally {
-      setLoading(false);
-    }
+import { useEffect, useRef, useState } from "react";
+import { useCopy, useProductText } from "@/lib/storefront-i18n";
+import { accountHeaders, localApi, readLocalResponse } from "@/lib/local-api";
+import { useAuthStore } from "@/store/authStore";
+import { downloadBlob } from "@/lib/try-on/export";
+type Session={id:string;productId:string;createdAt:string;product:{name:string;nameNe:string|null}};
+export default function History(){
+  const t=useCopy(),p=useProductText();
+  const accountId=useAuthStore(state=>state.user?.id);
+  const [sessions,setSessions]=useState<Session[]|null>(null),[error,setError]=useState(false),[busy,setBusy]=useState(false);
+  const [selected,setSelected]=useState<{id:string;url:string}|null>(null);
+  const urlRef=useRef(""),seq=useRef(0);
+  const [reload,setReload]=useState(0);
+  useEffect(()=>{
+    let alive=true;
+    localApi<{sessions:Session[]}>("try-on","GET",undefined,accountId).then(data=>{if(alive)setSessions(data.sessions);}).catch(()=>{if(alive)setError(true);});
+    return()=>{alive=false;};
+  },[reload,accountId]);
+  useEffect(()=>()=>{seq.current++;if(urlRef.current)URL.revokeObjectURL(urlRef.current);},[]);
+  function close(){if(urlRef.current)URL.revokeObjectURL(urlRef.current);urlRef.current="";setSelected(null);}
+  async function act(id:string,action:"view"|"download"|"delete"){
+    if(!accountId)return;
+    const token=++seq.current;setBusy(true);setError(false);
+    try{
+      if(action==="delete"){
+        await localApi("try-on?id="+encodeURIComponent(id),"DELETE",undefined,accountId);
+        if(token!==seq.current)return;
+        if(selected?.id===id)close();
+        setSessions(old=>old?.filter(s=>s.id!==id)??[]);
+      }else{
+        const response=await fetch("/api/try-on?id="+encodeURIComponent(id),{headers:accountHeaders(accountId),cache:"no-store"});
+        if(!response.ok)await readLocalResponse(response);
+        const blob=await response.blob();if(token!==seq.current)return;
+        if(action==="download")downloadBlob(blob,"prashna-try-on.webp");
+        else{close();urlRef.current=URL.createObjectURL(blob);setSelected({id,url:urlRef.current});}
+      }
+    }catch{if(token===seq.current)setError(true);}
+    finally{if(token===seq.current)setBusy(false);}
   }
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        <div className="flex items-center gap-3 mb-6">
-          <Camera className="w-6 h-6 text-purple-600" />
-          <h1 className="text-xl font-bold text-gray-900">Try-On History</h1>
-        </div>
-
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
-          </div>
-        ) : results.length === 0 ? (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <Camera className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-500 mb-4">No try-on results yet.</p>
-              <Link href="/shop">
-                <Button className="bg-purple-600 hover:bg-purple-700">Browse products to try on</Button>
-              </Link>
-            </CardContent>
-          </Card>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {results.map((result) => (
-                <Card key={result.id} className="overflow-hidden">
-                  <div className="relative aspect-[3/4] bg-gray-100">
-                    {result.resultImageUrl ? (
-                      <Image
-                        src={result.resultImageUrl}
-                        alt={result.productName}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Camera className="w-8 h-8 text-gray-300" />
-                      </div>
-                    )}
-                    <div className="absolute top-2 right-2">
-                      <Badge
-                        className={
-                          result.status === "completed"
-                            ? "bg-green-100 text-green-700"
-                            : result.status === "failed"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-yellow-100 text-yellow-700"
-                        }
-                      >
-                        {result.status}
-                      </Badge>
-                    </div>
-                    {result.qualityRating !== null && (
-                      <div className="absolute bottom-2 right-2">
-                        {result.qualityRating > 0 ? (
-                          <ThumbsUp className="w-5 h-5 text-green-500" />
-                        ) : (
-                          <ThumbsDown className="w-5 h-5 text-red-500" />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <CardContent className="p-3">
-                    <Link
-                      href={`/shop/${result.productSlug}`}
-                      className="text-sm font-medium text-gray-900 hover:text-purple-600 truncate block"
-                    >
-                      {result.productName}
-                    </Link>
-                    <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
-                      <Clock className="w-3 h-3" />
-                      {new Date(result.createdAt).toLocaleDateString()}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {totalPages > 1 && (
-              <div className="flex justify-center gap-2 mt-6">
-                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                  Previous
-                </Button>
-                <span className="flex items-center text-sm text-gray-500">
-                  Page {page} of {totalPages}
-                </span>
-                <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                  Next
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
+  return <div className="clo-wrap py-10">
+    <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="font-display text-4xl">{t("Try-on history","फिटिङ इतिहास")}</h1><Link href="/try-on" className="clo-btn">{t("Open fitting room","फिटिङ रुम खोल्नुहोस्")}</Link></div>
+    <p className="mt-3 text-sm text-neutral-600">{t("Your private local previews. Download or delete them at any time.","तपाईंका निजी स्थानीय प्रिभ्यु। जुनसुकै बेला डाउनलोड वा हटाउन सकिन्छ।")}</p>
+    {error&&<div role="alert" className="mt-4 text-[#9d1833]">{t("Could not access history. Please retry.","इतिहास खोल्न सकिएन। पुनः प्रयास गर्नुहोस्।")} <button className="underline" onClick={()=>{setError(false);setReload(n=>n+1);}}>{t("Retry","पुनः प्रयास")}</button></div>}
+    {!sessions&&!error&&<p role="status" className="mt-8">{t("Loading history…","इतिहास लोड हुँदैछ…")}</p>}
+    {sessions?.length===0&&<p className="mt-8 border border-[#ded4c5] p-6">{t("No saved previews yet.","अहिलेसम्म सुरक्षित प्रिभ्यु छैन।")}</p>}
+    {selected&&<section className="mt-6 border border-[#ded4c5] p-4"><button onClick={close} className="clo-btn clo-btn-outline mb-3">{t("Close preview","प्रिभ्यु बन्द गर्नुहोस्")}</button>
+      {/* eslint-disable-next-line @next/next/no-img-element -- private in-memory blob URL */}
+      <img src={selected.url} alt={t("Saved try-on result","सुरक्षित फिटिङ नतिजा")} className="mx-auto max-h-[600px] max-w-full"/>
+    </section>}
+    <ul className="mt-6 space-y-3">{sessions?.map(session=><li key={session.id} className="flex flex-wrap items-center justify-between gap-4 border border-[#ded4c5] bg-[#fffdf7] p-4">
+      <div><p className="font-semibold">{t(session.product.name,session.product.nameNe??session.product.name)}</p><p className="text-sm text-neutral-600">{p.date(session.createdAt)}</p></div>
+      <div className="flex flex-wrap gap-2"><button disabled={busy} className="clo-btn clo-btn-outline" onClick={()=>void act(session.id,"view")}>{t("View","हेर्नुहोस्")}</button><button disabled={busy} className="clo-btn clo-btn-outline" onClick={()=>void act(session.id,"download")}>{t("Download","डाउनलोड")}</button><button disabled={busy} className="clo-btn clo-btn-outline" onClick={()=>{if(window.confirm(t("Delete this saved preview?","यो सुरक्षित प्रिभ्यु हटाउने?")))void act(session.id,"delete");}}>{t("Delete","हटाउनुहोस्")}</button></div>
+    </li>)}</ul>
+  </div>;
 }

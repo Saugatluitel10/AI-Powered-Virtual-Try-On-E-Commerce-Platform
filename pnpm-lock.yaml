@@ -198,6 +198,9 @@ importers:
       shadcn:
         specifier: ^4.11.0
         version: 4.11.0(supports-color@5.5.0)(typescript@5.9.3)
+      sharp:
+        specifier: 0.34.5
+        version: 0.34.5
       tailwind-merge:
         specifier: ^3.6.0
         version: 3.6.0

@@ -5,9 +5,10 @@ import { PackageCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { paymentLabel, type LocalOrder } from "@/lib/local-orders";
 import { localApi } from "@/lib/local-api";
-import { useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
+import { useLocalErrorText, useCopy, useProductText, useOrderText } from "@/lib/storefront-i18n";
 
 export default function OrdersPage() {
+  const localError = useLocalErrorText();
   const t = useCopy(),
     p = useProductText(),
     status = useOrderText();
@@ -23,7 +24,7 @@ export default function OrdersPage() {
   if (error)
     return (
       <p role="alert" className="clo-wrap py-20">
-        {error}
+        {localError(error)}
       </p>
     );
   if (!loaded)
@@ -79,6 +80,12 @@ export default function OrdersPage() {
                 </p>
                 <p className="font-bold">{p.price(order.total)}</p>
               </div>
+              <Link
+                className="clo-btn clo-btn-outline mt-4"
+                href={"/checkout/confirmation?id=" + encodeURIComponent(order.id) + "&view=receipt"}
+              >
+                {t("View order details", "अर्डर विवरण हेर्नुहोस्")}
+              </Link>
             </article>
           ))}
         </div>

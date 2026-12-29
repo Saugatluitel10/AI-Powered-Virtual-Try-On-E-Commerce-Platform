@@ -180,6 +180,7 @@ model TryOnSession {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   status    String   @default("pending")
   result    Json?
+  image     Bytes?
   createdAt DateTime @default(now())
 
   @@index([userId])

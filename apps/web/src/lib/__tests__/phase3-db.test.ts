@@ -345,15 +345,45 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
           ).res.status,
           400,
         );
-        const bytes = Buffer.from(
-          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aUqkAAAAASUVORK5CYII=",
-          "base64",
+        const sharp = (await import("sharp")).default;
+        const bytes = await sharp({
+          create: { width: 900, height: 600, channels: 3, background: "red" },
+        })
+          .withMetadata({ orientation: 1 })
+          .png()
+          .toBuffer();
+        assert.ok((await sharp(bytes).metadata()).exif?.length);
+        const malformed = await avatar.POST(
+          new NextRequest("http://localhost:3000/api/profile/avatar", {
+            method: "POST",
+            headers: { cookie: a },
+            body: Uint8Array.from(bytes.subarray(0, 25)),
+          }),
+        );
+        assert.equal(malformed.status, 415);
+        const oversizePixels = await sharp({
+          create: { width: 5000, height: 5000, channels: 3, background: "red" },
+        })
+          .png()
+          .toBuffer();
+        assert.ok(oversizePixels.length < 2 * 1024 * 1024);
+        assert.equal(
+          (
+            await avatar.POST(
+              new NextRequest("http://localhost:3000/api/profile/avatar", {
+                method: "POST",
+                headers: { cookie: a },
+                body: Uint8Array.from(oversizePixels),
+              }),
+            )
+          ).status,
+          415,
         );
         const uploaded = await avatar.POST(
           new NextRequest("http://localhost:3000/api/profile/avatar", {
             method: "POST",
             headers: { cookie: a, origin: "http://localhost:3000" },
-            body: bytes,
+            body: Uint8Array.from(bytes),
           }),
         );
         assert.equal(uploaded.status, 200);
@@ -370,7 +400,22 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
         const image = await avatar.GET(
           new NextRequest("http://localhost:3000/api/profile/avatar", { headers: { cookie: a } }),
         );
-        assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
+        assert.equal(image.headers.get("content-type"), "image/webp");
+        const metadata = await sharp(Buffer.from(await image.arrayBuffer())).metadata();
+        assert.equal(metadata.width, 512);
+        assert.equal(metadata.height, 341);
+        assert.equal(metadata.exif, undefined);
+        assert.equal((await call(avatar.DELETE, "profile/avatar", "DELETE", a)).res.status, 200);
+        assert.equal(
+          (
+            await avatar.GET(
+              new NextRequest("http://localhost:3000/api/profile/avatar", {
+                headers: { cookie: a },
+              }),
+            )
+          ).status,
+          404,
+        );
         const old = (await log("first@example.test", "TestPass123")).cookie;
         const changed = await call(password.POST, "profile/password", "POST", a, {
           currentPassword: "TestPass123",

@@ -42,3 +42,29 @@ credentials are needed. Public hosting is outside the current security scope.
 Phase 4 should build the actual garment fitting workflow on the existing local
 Pose Lab and SQLite foundations; do not represent the current landmark proof
 of concept as finished virtual try-on.
+
+## Follow-up audit after PR #13
+
+- Phase 1: Pose Lab clears the previous canvas on a new selection and releases
+  and resets its detector when leaving the page, so a restored page can
+  initialize the local model again. Garment fitting remains Phase 4.
+- Phase 2: sold-out detail pages now explicitly indicate unavailable sizes;
+  common API error messages have Nepali translations. Logout failures have
+  visible feedback and can be retried. Firefox and WebKit storefront,
+  keyboard dialog, COD and bilingual confirmation smoke tests supplement the
+  existing Chromium suite (not a claim of physical Safari/iOS device testing).
+- Phase 3: changes to the same account's cart trigger refreshes in other tabs.
+  Checkout keeps the reviewed quote, and the existing server comparison rejects
+  stale orders. Concurrent cart refreshes are serialized, and catalogue stock
+  refreshes after orders, stock conflicts and focus changes.
+- Admin aggregates now use the same role-guarded API in the overview instead of
+  embedding a potentially stale snapshot in a server-rendered route. Restored
+  browser pages recheck the active session.
+- Order history links to the owner-only exact receipt, with delivery details,
+  line items, subtotal, delivery fee and payment status.
+- Avatar upload fully decodes a supported static image, enforces the 2 MB and
+  20 megapixel limits, resizes to 512 px, strips metadata and re-encodes to WebP.
+  Existing valid image records are not migrated. Tests reject malformed and
+  oversized-pixel uploads, verify normalized dimensions and photo removal.
+- Acceptance runs on the actual PR revision. Physical webcam and human Nepali
+  language review are still manual demo-machine checks, not hidden failures.

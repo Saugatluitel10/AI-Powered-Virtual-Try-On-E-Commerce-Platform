@@ -21,12 +21,28 @@ export default function Navbar() {
   const user = useAuthStore((s) => s.user),
     count = useCartStore((s) => s.getItemCount());
   const { signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+  async function logout() {
+    setSigningOut(true);
+    setSignOutError(false);
+    try {
+      await signOut();
+      setMenuOpen(false);
+      router.push("/login");
+    } catch {
+      setSignOutError(true);
+    } finally {
+      setSigningOut(false);
+    }
+  }
   const visibleCount = mounted ? count : 0;
   useEffect(() => setMounted(true), []);
   const links = [
     { href: "/shop", label: t("Shop", "किनमेल") },
     { href: "/#collections", label: t("Collections", "संग्रहहरू") },
     { href: "/stylist", label: t("Style Match", "स्टाइल म्याच") },
+    { href: "/try-on", label: t("Fitting room", "फिटिङ रुम") },
   ];
   return (
     <>
@@ -47,7 +63,7 @@ export default function Navbar() {
           </Link>
           <nav
             aria-label={t("Main navigation", "मुख्य नेभिगेसन")}
-            className="hidden items-center gap-9 lg:flex"
+            className="hidden items-center gap-5 lg:flex"
           >
             {links.map((l) => (
               <Link
@@ -97,10 +113,8 @@ export default function Navbar() {
                   <User size={20} />
                 </Link>
                 <button
-                  onClick={async () => {
-                    await signOut();
-                    router.push("/login");
-                  }}
+                  onClick={logout}
+                  disabled={signingOut}
                   aria-label={t("Log out", "लग आउट")}
                   className="hidden h-10 w-10 place-items-center lg:grid"
                 >
@@ -162,11 +176,8 @@ export default function Navbar() {
                   {t("Your orders", "तपाईंका अर्डर")}
                 </Link>
                 <button
-                  onClick={async () => {
-                    await signOut();
-                    setMenuOpen(false);
-                    router.push("/login");
-                  }}
+                  onClick={logout}
+                  disabled={signingOut}
                   className="block py-3 text-[#9d1833]"
                 >
                   {t("Log out", "लग आउट")}
@@ -176,6 +187,11 @@ export default function Navbar() {
           </nav>
         )}
       </header>
+      {signOutError && (
+        <p role="alert" className="clo-wrap py-2 text-red-700">
+          {t("Could not log out. Please try again.", "लग आउट हुन सकेन। फेरि प्रयास गर्नुहोस्।")}
+        </p>
+      )}
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
     </>
   );

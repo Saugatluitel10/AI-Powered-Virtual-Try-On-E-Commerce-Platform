@@ -12,7 +12,7 @@ route handlers use Prisma 7.8 and SQLite.
 | Product catalogue | SQLite products, categories, variants and bundled local images                     | Phase 7: catalogue management             |
 | Cart and orders   | Account-owned SQLite cart/order/payment, transactional stock and simulated payment | Phase 6: expanded order workflows         |
 | Style Match       | Pixel colour analysis and deterministic product scoring                            | Phase 5: richer ranking and size guidance |
-| Pose Lab          | Optional real MediaPipe on-device inference and image-pixel torso geometry         | Phase 4: garment fitting                  |
+| Virtual fitting room | Local MediaPipe Pose Landmarker, Canvas, garment anchors and private previews | Phase 8: demo evaluation |
 | Admin             | Role-guarded read-only overview at /local-admin; legacy routes redirected          | Phase 7: full CRUD                        |
 
 ## Local architecture
@@ -35,19 +35,18 @@ and an expected cart quote. The quote detects changed prices or quantities;
 only the database supplies authoritative totals. Checkout atomically updates stock,
 creates order/payment snapshots and clears the user's cart. The browser
 holds only transient UI state; no legacy browser-wide records are imported.
-Profile images are private local BLOBs; public product images remain bundled.
+Profile images are private local BLOBs; new uploads are decoded and re-encoded
+locally as bounded static WebP images, with metadata removed. Public product images remain bundled.
 Private browser requests include an account assertion (not an authentication
 credential), and session changes invalidate other open tabs.
 
 See [Phase 3 database design](phase-3-database.md) for schema, routes and
-verification. Future entities exist as tables but are not exposed until
-their respective implementation phases.
+verification. Try-on sessions now store explicitly saved WebP previews in a nullable private BLOB column; authenticated routes scope reads/writes/deletes to the owner. Other future entities remain unexposed until their phases.
 
 The Pose Lab uses a pinned official MediaPipe Tasks Vision runtime and Pose
 Landmarker Lite model. The one-time optional setup places runtime, WASM files,
 model and checksums under `apps/web/public/pose-poc/assets/` (ignored by Git).
-The proof of concept is accessible at `/pose-poc/index.html`; it is not linked
-from the storefront until actual garment fitting is delivered. The image
+The proof of concept remains accessible at `/pose-poc/index.html`. The storefront now exposes `/try-on` and `/try-on/history` for six dedicated garment assets. The image
 stays in browser memory. Geometry operates in image pixels, not centimetres.
 CPU inference avoids relying on a dedicated GPU.
 
@@ -94,6 +93,7 @@ the SDK/widget is not an active local feature.
   optional assets are downloaded, blank-image rejection and local shopping.
   Synthetic landmarks are used only in geometry unit tests.
 - Responsive Chromium storefront and payment/Style Match regression scripts
-  exercise the supported local demo; physical-camera and non-Chromium testing
-  remain manual demo-machine checks.
+  exercise the supported local demo. Firefox and WebKit smoke tests cover
+  shopping and bilingual confirmation. Physical cameras, actual Safari devices
+  and on-device MediaPipe performance remain manual checks.
 - All real cloud deployments have been moved to `docs/legacy/` for reference.
