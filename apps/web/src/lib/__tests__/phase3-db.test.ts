@@ -33,6 +33,7 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
   const password = await import("../../app/api/profile/password/route");
   const avatar = await import("../../app/api/profile/avatar/route");
   const admin = await import("../../app/api/admin/summary/route");
+  const previews = await import("../../app/api/try-on/route");
   type Handler = (request: NextRequest) => Promise<Response>;
   const call = async (
     fn: Handler,
@@ -320,6 +321,85 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
       },
     );
     await t.test(
+      "try-on history quota, bounds, metadata stripping, ownership, and privacy",
+      async () => {
+        const sharp = (await import("sharp")).default;
+        const bytes = await sharp({
+          create: { width: 400, height: 500, channels: 3, background: "red" },
+        })
+          .withMetadata({ orientation: 1 })
+          .png()
+          .toBuffer();
+        const post = (cookie: string, body: Uint8Array, productId = "demo-2", account = "") =>
+          previews.POST(
+            new NextRequest("http://localhost:3000/api/try-on?productId=" + productId, {
+              method: "POST",
+              headers: { cookie, "x-prashna-account": account, "content-type": "image/png" },
+              body: Uint8Array.from(body),
+            }),
+          );
+        assert.equal((await post("", bytes)).status, 401);
+        assert.equal((await post(a, bytes, "demo-33")).status, 400);
+        assert.equal((await post(a, new Uint8Array(2 * 1024 * 1024 + 1))).status, 413);
+        assert.equal((await post(a, bytes.subarray(0, 20))).status, 415);
+        const wide = await sharp({
+          create: { width: 1024, height: 30, channels: 3, background: "red" },
+        })
+          .png()
+          .toBuffer();
+        assert.equal((await post(a, wide)).status, 415);
+        const tooBig = await sharp({
+          create: { width: 1025, height: 500, channels: 3, background: "red" },
+        })
+          .png()
+          .toBuffer();
+        assert.equal((await post(a, tooBig)).status, 415);
+        const aId = (await call(session.GET, "auth/session", "GET", a)).data.user.id;
+        assert.equal((await post(b, bytes, "demo-2", aId)).status, 409);
+        const created = await post(a, bytes);
+        assert.equal(created.status, 201);
+        const { session: saved } = await created.json();
+        assert.equal((await call(previews.GET, "try-on", "GET", b)).data.sessions.length, 0);
+        assert.equal((await call(previews.GET, "try-on?id=" + saved.id, "GET", b)).res.status, 404);
+        assert.equal(
+          (await call(previews.DELETE, "try-on?id=" + saved.id, "DELETE", administrator)).res
+            .status,
+          404,
+        );
+        const binary = await previews.GET(
+          new NextRequest("http://localhost:3000/api/try-on?id=" + saved.id, {
+            headers: { cookie: a, "x-prashna-account": aId },
+          }),
+        );
+        assert.equal(binary.status, 200);
+        assert.match(binary.headers.get("cache-control")!, /private, no-store/);
+        const m = await sharp(Buffer.from(await binary.arrayBuffer())).metadata();
+        assert.equal(m.format, "webp");
+        assert.equal(m.width, 400);
+        assert.equal(m.height, 500);
+        assert.equal(m.exif, undefined);
+        // Populate remaining quota with real, already normalized bytes. Quota and
+        // deletion are exercised via the public API, not simulated client state.
+        const image = (await db.tryOnSession.findUniqueOrThrow({ where: { id: saved.id } })).image!;
+        await db.tryOnSession.createMany({
+          data: Array.from({ length: 19 }, () => ({
+            userId: aId,
+            productId: "demo-2",
+            status: "completed",
+            image,
+          })),
+        });
+        assert.equal((await post(a, bytes)).status, 409);
+        assert.equal((await call(previews.GET, "try-on", "GET", a)).data.sessions.length, 20);
+        assert.equal(
+          (await call(previews.DELETE, "try-on?id=" + saved.id, "DELETE", a)).res.status,
+          200,
+        );
+        assert.equal((await post(a, bytes)).status, 201);
+        assert.equal((await call(previews.GET, "try-on?id=" + saved.id, "GET", a)).res.status, 404);
+      },
+    );
+    await t.test(
       "profile and photo access, passwords rotate sessions, logout revokes, deletion cascades",
       async () => {
         const saved = await call(profile.PATCH, "profile", "PATCH", a, {
@@ -435,6 +515,7 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
         );
         assert.equal(await db.order.count({ where: { id: orderId } }), 0);
         assert.equal(await db.user.count({ where: { email: "first@example.test" } }), 0);
+        assert.equal(await db.tryOnSession.count(), 0);
         assert.equal((await call(session.GET, "auth/session", "GET", a)).data.user, null);
       },
     );

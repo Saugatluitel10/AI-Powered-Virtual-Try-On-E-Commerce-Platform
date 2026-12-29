@@ -9,15 +9,17 @@ const context = canvas.getContext("2d");
 let selectedImage = null;
 let poseDetector = null;
 let selection = 0;
+let pageGeneration = 0;
 
 async function loadDetector() {
   if (poseDetector) return poseDetector;
+  const generation = pageGeneration;
   try {
     const { FilesetResolver, PoseLandmarker } = await import("./assets/vision_bundle.mjs");
     const fileset = await FilesetResolver.forVisionTasks(
       new URL("./assets/wasm", import.meta.url).href,
     );
-    poseDetector = await PoseLandmarker.createFromOptions(fileset, {
+    const loaded = await PoseLandmarker.createFromOptions(fileset, {
       baseOptions: {
         modelAssetPath: new URL("./assets/pose_landmarker_lite.task", import.meta.url).href,
         delegate: "CPU",
@@ -27,6 +29,11 @@ async function loadDetector() {
       minPoseDetectionConfidence: 0.5,
       minPosePresenceConfidence: 0.5,
     });
+    if (generation !== pageGeneration) {
+      loaded.close();
+      throw new Error("Page left");
+    }
+    poseDetector = loaded;
     return poseDetector;
   } catch (error) {
     console.error("MediaPipe initialisation failed", error);
@@ -73,8 +80,18 @@ photo.addEventListener("change", async () => {
     image.src = url;
     await image.decode();
     if (currentSelection !== selection) return;
-    if (image.naturalWidth < 200 || image.naturalHeight < 200)
-      throw new Error("Choose a photograph at least 200 × 200 pixels.");
+    if (
+      image.naturalWidth < 200 ||
+      image.naturalHeight < 200 ||
+      image.naturalWidth > 8192 ||
+      image.naturalHeight > 8192 ||
+      image.naturalWidth * image.naturalHeight > 20_000_000 ||
+      Math.max(image.naturalWidth, image.naturalHeight) >
+        8 * Math.min(image.naturalWidth, image.naturalHeight)
+    )
+      throw new Error(
+        "Choose a photograph at least 200 × 200 pixels, within 20 megapixels and ordinary photo proportions.",
+      );
     selectedImage = image;
     drawPhoto();
     detect.disabled = false;
@@ -89,16 +106,19 @@ photo.addEventListener("change", async () => {
 
 detect.addEventListener("click", async () => {
   if (!selectedImage || !context) return;
+  const generation = pageGeneration;
   detect.disabled = true;
   photo.disabled = true;
   metrics.hidden = true;
   status.textContent = "Loading the local pose model…";
   try {
     const detector = await loadDetector();
+    if (generation !== pageGeneration || !selectedImage) return;
     drawPhoto();
     status.textContent = "Detecting body landmarks…";
     // Let the status render before the synchronous inference call.
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    if (generation !== pageGeneration || !selectedImage) return;
     const start = performance.now();
     const result = detector.detect(canvas);
     const elapsed = performance.now() - start;
@@ -138,7 +158,8 @@ detect.addEventListener("click", async () => {
     status.textContent =
       "Pose detected locally. The torso outline demonstrates the alignment foundation for Phase 4.";
   } catch (error) {
-    status.textContent = error.message || "Pose detection failed.";
+    if (generation === pageGeneration)
+      status.textContent = error.message || "Pose detection failed.";
   } finally {
     detect.disabled = !selectedImage;
     photo.disabled = false;
@@ -146,6 +167,16 @@ detect.addEventListener("click", async () => {
 });
 
 window.addEventListener("pagehide", () => {
+  pageGeneration++;
+  selection++;
+  selectedImage = null;
+  photo.value = "";
+  photo.disabled = false;
+  detect.disabled = true;
+  canvas.width = canvas.height = 1;
+  canvas.hidden = true;
+  metrics.hidden = true;
+  status.textContent = "Choose a photo to begin.";
   poseDetector?.close();
   poseDetector = null;
 });

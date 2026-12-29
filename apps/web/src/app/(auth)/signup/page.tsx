@@ -1,13 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { safeReturnPath } from "@/lib/safe-return-path";
 import { useCopy, useLocalErrorText } from "@/lib/storefront-i18n";
 export default function SignupPage() {
   const localError = useLocalErrorText();
   const t = useCopy(),
     router = useRouter(),
+    params = useSearchParams(),
     { signUp } = useAuth();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" }),
     [error, setError] = useState(""),
@@ -40,7 +42,7 @@ export default function SignupPage() {
     const result = await signUp(form.email, form.password, form.name);
     setLoading(false);
     if (result.error) setError(localError(result.error.message));
-    else router.push("/shop");
+    else router.push(safeReturnPath(params.get("next"), "/shop"));
   }
   return (
     <>
@@ -98,7 +100,14 @@ export default function SignupPage() {
       </form>
       <p className="mt-7 text-center text-sm">
         {t("Already have an account?", "पहिले नै खाता छ?")}{" "}
-        <Link href="/login" className="font-bold text-[#9d1833] underline">
+        <Link
+          href={
+            params.get("next")
+              ? "/login?next=" + encodeURIComponent(safeReturnPath(params.get("next")))
+              : "/login"
+          }
+          className="font-bold text-[#9d1833] underline"
+        >
           {t("Sign in", "लग इन")}
         </Link>
       </p>

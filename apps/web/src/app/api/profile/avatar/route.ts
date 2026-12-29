@@ -33,7 +33,7 @@ export const GET = handler(async (request) => {
   return new NextResponse(new Uint8Array(record.avatar), {
     headers: {
       "Content-Type": record.avatarType,
-      "Cache-Control": "no-store",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });

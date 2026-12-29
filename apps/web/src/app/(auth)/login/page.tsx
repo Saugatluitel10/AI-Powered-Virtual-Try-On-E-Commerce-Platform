@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { safeReturnPath } from "@/lib/safe-return-path";
 import { useCopy, useLocalErrorText } from "@/lib/storefront-i18n";
 export default function LoginPage() {
   const localError = useLocalErrorText();
@@ -26,12 +27,7 @@ export default function LoginPage() {
     setLoading(false);
     if (result.error) setError(localError(result.error.message));
     else {
-      const requested = params.get("next");
-      router.push(
-        requested?.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")
-          ? requested
-          : "/",
-      );
+      router.push(safeReturnPath(params.get("next")));
     }
   }
   return (
@@ -84,7 +80,14 @@ export default function LoginPage() {
       </div>
       <p className="mt-7 text-center text-sm">
         {t("New here?", "नयाँ हुनुहुन्छ?")}{" "}
-        <Link href="/signup" className="font-bold text-[#9d1833] underline">
+        <Link
+          href={
+            params.get("next")
+              ? "/signup?next=" + encodeURIComponent(safeReturnPath(params.get("next"), "/shop"))
+              : "/signup"
+          }
+          className="font-bold text-[#9d1833] underline"
+        >
           {t("Create an account", "खाता बनाउनुहोस्")}
         </Link>
       </p>

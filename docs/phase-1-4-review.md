@@ -1,0 +1,26 @@
+# Phase 1–4 final quality audit
+
+Baseline: merged main at `bab01c2` (PR #15, including PR #14 changes). This audit does not implement Phase 5 recommendations, wardrobe or full administration. All supported services remain local.
+
+## Scope and corrections
+
+| Phase                         | Review and corrected gaps                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Stabilisation             | Confirmed pinned Node/pnpm, lockfile, legacy CI, local CPU model and setup. The previous manifest check accepted a missing WASM variant and trusted regenerated digests; now require exact pinned model/runtime and both WASM pairs. The diagnostic Pose Lab rejects extreme dimensions and releases the selected image and pending detector on page exit.                                                                                                                                                        |
+| 2 — Nepali storefront         | Preserved 34 products, five collections, NPR pricing, responsive navigation, and simulated payments. Added a fitting-room entry on the home page and footer, translated quick-add errors, and preserved safe product/fitting-room deep links through login and registration. Style Match now validates image headers/dimensions, clears stale results after an invalid upload, and analyses bounded local image data without an artificial delay.                                                                 |
+| 3 — SQLite and authentication | Kept server sessions, role enforcement, account-scoped cart/order/preview operations and non-destructive migrations. Profile image reads now include the account assertion, use private in-memory object URLs and release them on cleanup. Added a history link and explicit account-deletion copy. Preview API tests cover unauthenticated or stale-account calls, unsupported products, malformed and oversized images, WebP metadata removal, quota, owner-only access, deletion and account deletion cascade. |
+| 4 — Virtual fitting room      | Kept the real offline MediaPipe model and six transparent assets. Added projected hip midpoint alignment for supported leaning poses, finite confidence checks and realistic photo bounds; reset old previews on new camera attempts, stop ended camera streams, provide asset retry and visible keyboard focus, explain clean After export, and guard asynchronous export against navigation/account changes. Validate all six assets and anchors with Sharp.                                                    |
+
+## Verification
+
+Local checks: pinned pose assets verified; frontend TypeScript, lint, temporary SQLite migration/seed and unit/integration tests; webpack production build. The CI acceptance suite runs frozen install, frontend lint/type-check/tests, asset setup/check, build, legacy TypeScript and Python checks, desktop/tablet/mobile storefront, all simulated payment paths, Style Match corrupt-file recovery, real-model inference, three sample photos, model/garment failure recovery, bilingual fitting-room state, protected image history, restart and cross-browser shopping. Record the PR CI result for the exact revision. The local sandbox could not launch Chrome, so browser acceptance uses GitHub Actions rather than claiming a local hardware pass.
+
+## Demonstration checklist
+
+1. Install pinned versions and run `pnpm install --frozen-lockfile`, `pnpm db:setup`, `pnpm pose:setup` and `pnpm pose:check`.
+2. Start with `pnpm dev` or build/start. Sign in as a fictional demo account. Browse collections, change language, select a size, add to cart and complete a labelled simulated order.
+3. Open a supported product's **Try On** link. Use a permissioned frontal photo with shoulders and hips visible; inspect Before, After and Landmarks, switch garments, adjust scale/position/rotation, then save/download. Confirm the result in history and delete it. Use a second account to verify separation.
+4. Disconnect external internet after setup. Keep localhost available. Repeat fitting and shopping.
+5. On the actual presentation machine, check a physical camera, fitting quality across representative photographs, mobile screen readability and Nepali copy. These are manual acceptance checks, not implied by a headless browser pass.
+
+Phase 5 remains the next development phase. No subscriptions, API keys, actual payment credentials, camera recording, or public hosting are required.

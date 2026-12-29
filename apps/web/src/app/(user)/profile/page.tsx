@@ -1,8 +1,7 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 import { localApi, accountHeaders, readLocalResponse, broadcastAuthChange } from "@/lib/local-api";
@@ -26,6 +25,40 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [imageVersion, setImageVersion] = useState(0);
+  const accountId = user?.id;
+  const avatarUrl = user?.avatarUrl;
+  const [avatar, setAvatar] = useState<{ url: string; owner: string; version: number } | null>(
+    null,
+  );
+  const [avatarError, setAvatarError] = useState(false);
+  useEffect(() => {
+    if (!accountId || !avatarUrl) return;
+    let active = true;
+    let objectUrl = "";
+    const abort = new AbortController();
+    setAvatarError(false);
+    void (async () => {
+      try {
+        const response = await fetch(avatarUrl, {
+          headers: accountHeaders(accountId),
+          cache: "no-store",
+          signal: abort.signal,
+        });
+        if (!response.ok) await readLocalResponse(response);
+        const blob = await response.blob();
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setAvatar({ url: objectUrl, owner: accountId, version: imageVersion });
+      } catch {
+        if (active) setAvatarError(true);
+      }
+    })();
+    return () => {
+      active = false;
+      abort.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [accountId, avatarUrl, imageVersion]);
   async function run(task: () => Promise<void>, success: string) {
     setBusy(true);
     setError("");
@@ -91,6 +124,9 @@ export default function ProfilePage() {
         <Link className="clo-btn clo-btn-outline" href="/orders">
           {t("Your orders", "तपाईंका अर्डर")}
         </Link>
+        <Link className="clo-btn clo-btn-outline" href="/try-on/history">
+          {t("Try-on history", "फिटिङ इतिहास")}
+        </Link>
         {user.role === "ADMIN" && (
           <Link className="clo-btn clo-btn-outline" href="/local-admin">
             {t("Admin overview", "प्रशासक विवरण")}
@@ -109,15 +145,23 @@ export default function ProfilePage() {
       )}
       <section className="clo-panel mt-6 p-6">
         <h2 className="font-display text-2xl">{t("Profile photo", "प्रोफाइल फोटो")}</h2>
-        {user.avatarUrl && (
-          <Image
-            unoptimized
-            src={user.avatarUrl + "?v=" + imageVersion}
+        {user.avatarUrl && avatar?.owner === user.id && avatar.version === imageVersion && (
+          // eslint-disable-next-line @next/next/no-img-element -- authenticated, private object URL
+          <img
+            src={avatar.url}
             width={96}
             height={96}
             className="mt-4 h-24 w-24 rounded-full object-cover"
             alt={t("Your profile photo", "तपाईंको प्रोफाइल फोटो")}
           />
+        )}
+        {user.avatarUrl && avatarError && (
+          <p role="alert" className="mt-2 text-sm text-[#9d1833]">
+            {t("Could not load your photo.", "फोटो लोड भएन।")}{" "}
+            <button className="underline" onClick={() => setImageVersion((v) => v + 1)}>
+              {t("Retry", "पुनः प्रयास")}
+            </button>
+          </p>
         )}
         <label className="mt-4 block text-sm">
           {t("Upload local photo (max 2 MB)", "स्थानीय फोटो (अधिकतम २ MB)")}
@@ -153,8 +197,15 @@ export default function ProfilePage() {
             onClick={() =>
               void run(
                 async () => {
-                  const { user } = await localApi<{ user: LocalUser }>("profile/avatar", "DELETE");
-                  setAuth(user);
+                  const { user: updated } = await localApi<{ user: LocalUser }>(
+                    "profile/avatar",
+                    "DELETE",
+                    undefined,
+                    user.id,
+                  );
+                  setAuth(updated);
+                  setAvatar(null);
+                  setImageVersion((v) => v + 1);
                 },
                 t("Photo removed.", "फोटो हटाइयो।"),
               )
@@ -225,8 +276,8 @@ export default function ProfilePage() {
         </h2>
         <p className="text-sm">
           {t(
-            "Permanently removes your account, sessions, orders, cart and profile photo from the active local database.",
-            "सक्रिय स्थानीय डाटाबेसबाट खाता, सत्र, अर्डर, कार्ट र फोटो स्थायी रूपमा हटाउँछ।",
+            "Permanently removes your account, sessions, orders, cart, profile photo and saved try-on previews from the active local database.",
+            "सक्रिय स्थानीय डाटाबेसबाट खाता, सत्र, अर्डर, कार्ट, प्रोफाइल फोटो र सुरक्षित फिटिङ प्रिभ्यु स्थायी रूपमा हटाउँछ।",
           )}
         </p>
         <label className="block text-sm">

@@ -35,6 +35,13 @@ export default function Home() {
               {t("Traditional wear", "परम्परागत पहिरन")}
             </Link>
           </div>
+          <Link
+            href="/try-on"
+            className="mt-5 inline-flex w-fit items-center gap-2 text-sm font-semibold text-[#9d1833] underline underline-offset-4"
+          >
+            {t("Open virtual fitting room", "भर्चुअल फिटिङ रुम खोल्नुहोस्")}{" "}
+            <ArrowRight size={16} />
+          </Link>
         </div>
         <div className="relative min-h-[370px] overflow-hidden bg-[#ad8c71] lg:min-h-[580px]">
           <Image
@@ -116,15 +123,21 @@ export default function Home() {
           <div>
             <Camera size={30} className="text-[#d4ae78]" />
             <h2 className="mt-4 font-display text-4xl">
-              {t("Find your signature style.", "आफ्नो विशेष शैली खोज्नुहोस्।")}
+              {t("Try Nepal-inspired fashion.", "नेपालबाट प्रेरित पहिरन लगाएर हेर्नुहोस्।")}
             </h2>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#e0d5c6]">
               {t(
-                "Use a photo or camera with Style Match. Your photo stays in your browser.",
-                "स्टाइल म्याचमा फोटो वा क्यामेरा प्रयोग गर्नुहोस्। तपाईंको फोटो ब्राउजरमै रहन्छ।",
+                "Preview supported garments with AI-assisted 2D pose alignment. Use Style Match separately for colour-based outfit suggestions. Your original photo stays in your browser.",
+                "एआईको सहायताले मिलाइएको 2D पहिरन हेर्नुहोस्। रङमा आधारित सुझावका लागि स्टाइल म्याच प्रयोग गर्नुहोस्। मूल फोटो ब्राउजरमै रहन्छ।",
               )}
             </p>
-            <Link href="/stylist" className="clo-btn mt-6">
+            <Link href="/try-on" className="clo-btn mt-6">
+              {t("Open fitting room", "फिटिङ रुम खोल्नुहोस्")} <ArrowRight size={17} />
+            </Link>
+            <Link
+              href="/stylist"
+              className="ml-0 mt-4 block text-sm underline sm:ml-4 sm:inline-block"
+            >
               {t("Try Style Match", "स्टाइल म्याच प्रयोग गर्नुहोस्")} <ArrowRight size={17} />
             </Link>
           </div>

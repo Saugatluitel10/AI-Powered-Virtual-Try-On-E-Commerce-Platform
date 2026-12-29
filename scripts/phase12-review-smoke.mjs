@@ -113,6 +113,17 @@ try {
   await page.getByRole("button", { name: "Analyze & match" }).click();
   await page.getByRole("heading", { name: "Matched from the local catalogue" }).waitFor();
   assert.ok((await page.locator("main article").count()) > 0);
+  await page.locator("input[type=file]").setInputFiles({
+    name: "corrupt.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("not a still photo"),
+  });
+  await page.getByRole("alert").filter({ hasText: "Choose a valid still photo" }).waitFor();
+  assert.equal(await page.getByAltText("Selected for style analysis").count(), 0);
+  assert.equal(
+    await page.getByRole("heading", { name: "Matched from the local catalogue" }).count(),
+    0,
+  );
   await page.getByRole("button", { name: "Use camera" }).click();
   await page.getByRole("button", { name: "Capture photo" }).click();
   await page.getByAltText("Selected for style analysis").waitFor();

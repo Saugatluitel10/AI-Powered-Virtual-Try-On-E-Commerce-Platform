@@ -5,7 +5,7 @@ import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { useState } from "react";
 import type { ProductListItem } from "@/types/product";
 import { useCartStore } from "@/store/cartStore";
-import { useCopy, useProductText } from "@/lib/storefront-i18n";
+import { useCopy, useProductText, useLocalErrorText } from "@/lib/storefront-i18n";
 export default function ProductCard({
   product,
   reason,
@@ -19,6 +19,7 @@ export default function ProductCard({
     p = useProductText(),
     addItem = useCartStore((s) => s.addItem),
     [added, setAdded] = useState(false);
+  const localError = useLocalErrorText();
   const size = product.sizes[0] ?? "ONE_SIZE";
   const busy = useCartStore((s) => s.isLoading);
   const [failure, setFailure] = useState("");
@@ -112,7 +113,7 @@ export default function ProductCard({
         </div>
         {failure && (
           <p role="alert" className="mt-2 text-xs text-red-700">
-            {failure}
+            {localError(failure)}
           </p>
         )}
         <span className="sr-only" role="status">
