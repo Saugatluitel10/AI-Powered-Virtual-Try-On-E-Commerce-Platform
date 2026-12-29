@@ -5,6 +5,7 @@ import { Camera, ImageUp, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 import ProductCard from "@/components/catalog/ProductCard";
+import { imageDimensions, validDimensions } from "@/lib/try-on/image";
 import { useCatalogue } from "@/lib/catalogue-context";
 import {
   analyzePixelSample,
@@ -63,6 +64,19 @@ export default function StylistPage() {
     [],
   );
 
+  useEffect(() => {
+    const hide = () => {
+      if (!document.hidden || !streamRef.current) return;
+      operationRef.current++;
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setCameraOpen(false);
+      setCameraLoading(false);
+      setVideoReady(false);
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => document.removeEventListener("visibilitychange", hide);
+  }, []);
   useEffect(() => {
     const video = videoRef.current;
     const stream = streamRef.current;
@@ -187,32 +201,46 @@ export default function StylistPage() {
     closeCamera();
   }
 
-  function upload(event: ChangeEvent<HTMLInputElement>) {
+  async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    const validationError = validatePhotoFile(file);
-    if (validationError) {
-      setError(validationError);
-      event.target.value = "";
-      return;
-    }
-
+    event.target.value = "";
     closeCamera();
     const operation = operationRef.current;
     setImage("");
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (operation !== operationRef.current) return;
-      setImage(String(reader.result));
-      setSourceName(file.name);
-      setAnalysis(null);
-      setError("");
-    };
-    reader.onerror = () => {
-      if (operation === operationRef.current) setError("The image could not be read.");
-    };
-    reader.readAsDataURL(file);
-    event.target.value = "";
+    setSourceName("");
+    setAnalysis(null);
+    setError("");
+    const validationError = validatePhotoFile(file);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    try {
+      const dims = imageDimensions(await file.arrayBuffer());
+      if (!dims || !validDimensions(...dims)) throw new Error("Invalid image");
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (!validDimensions(bitmap.width, bitmap.height)) throw new Error("Invalid dimensions");
+        if (operation !== operationRef.current) return;
+        const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+        const preview = document.createElement("canvas");
+        preview.width = Math.round(bitmap.width * scale);
+        preview.height = Math.round(bitmap.height * scale);
+        const ctx = preview.getContext("2d");
+        if (!ctx) throw new Error("Canvas unavailable");
+        ctx.drawImage(bitmap, 0, 0, preview.width, preview.height);
+        setImage(preview.toDataURL("image/png"));
+        setSourceName(file.name);
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      if (operation === operationRef.current)
+        setError(
+          "Choose a valid still photo, 200 × 200 pixels or larger, within 20 megapixels and ordinary photo proportions.",
+        );
+    }
   }
 
   async function analyze() {
@@ -222,7 +250,6 @@ export default function StylistPage() {
     setError("");
     try {
       const result = await analyzeImage(image, occasion, sourceName);
-      await new Promise((resolve) => setTimeout(resolve, 500));
       if (operation === operationRef.current) setAnalysis(result);
     } catch {
       if (operation === operationRef.current)

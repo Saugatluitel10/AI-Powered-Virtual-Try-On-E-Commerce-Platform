@@ -37,6 +37,7 @@ export default function Footer() {
           <h2 className="mb-3 font-display text-xl text-[#ddbd90]">{t("Explore", "खोज्नुहोस्")}</h2>
           {[
             { href: "/shop", label: t("Shop all", "सबै पहिरन") },
+            { href: "/try-on", label: t("Virtual fitting room", "भर्चुअल फिटिङ रुम") },
             { href: "/stylist", label: t("Style Match", "स्टाइल म्याच") },
             { href: "/orders", label: t("Your orders", "तपाईंका अर्डर") },
             { href: "/privacy", label: t("Privacy", "गोपनीयता") },

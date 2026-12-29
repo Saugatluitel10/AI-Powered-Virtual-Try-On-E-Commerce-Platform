@@ -3,24 +3,24 @@
 ## Supported local experience
 
 `pnpm dev` and `pnpm build` target `apps/web`. Next.js serves the application,
-local product images, and the optional browser Pose Lab. It requires neither a separate API server nor an external database. Local Next.js
+local product images, the browser fitting room and the optional diagnostic Pose Lab. It requires neither a separate API server nor an external database. Local Next.js
 route handlers use Prisma 7.8 and SQLite.
 
-| Area              | Current implementation                                                             | Future phase                              |
-| ----------------- | ---------------------------------------------------------------------------------- | ----------------------------------------- |
-| Account           | bcrypt password hashes and opaque server sessions                                  | Phase 7: user administration              |
-| Product catalogue | SQLite products, categories, variants and bundled local images                     | Phase 7: catalogue management             |
-| Cart and orders   | Account-owned SQLite cart/order/payment, transactional stock and simulated payment | Phase 6: expanded order workflows         |
-| Style Match       | Pixel colour analysis and deterministic product scoring                            | Phase 5: richer ranking and size guidance |
-| Virtual fitting room | Local MediaPipe Pose Landmarker, Canvas, garment anchors and private previews | Phase 8: demo evaluation |
-| Admin             | Role-guarded read-only overview at /local-admin; legacy routes redirected          | Phase 7: full CRUD                        |
+| Area                 | Current implementation                                                             | Future phase                              |
+| -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------- |
+| Account              | bcrypt password hashes and opaque server sessions                                  | Phase 7: user administration              |
+| Product catalogue    | SQLite products, categories, variants and bundled local images                     | Phase 7: catalogue management             |
+| Cart and orders      | Account-owned SQLite cart/order/payment, transactional stock and simulated payment | Phase 6: expanded order workflows         |
+| Style Match          | Pixel colour analysis and deterministic product scoring                            | Phase 5: richer ranking and size guidance |
+| Virtual fitting room | Local MediaPipe Pose Landmarker, Canvas, garment anchors and private previews      | Phase 8: demo evaluation                  |
+| Admin                | Role-guarded read-only overview at /local-admin; legacy routes redirected          | Phase 7: full CRUD                        |
 
 ## Local architecture
 
 ```
 Browser (Next.js UI)
   ├── Local MediaPipe/WASM + Canvas  → pose landmarks and 2D garment alignment
-  ├── Style/size recommendation algorithms
+  ├── Deterministic Style Match (size guidance is Phase 5)
   └── Same-origin API / server session
         └── SQLite (users, products, variants, carts, orders, payments,
                      try-on sessions, wishlists, wardrobe, reviews)
@@ -44,10 +44,9 @@ See [Phase 3 database design](phase-3-database.md) for schema, routes and
 verification. Try-on sessions now store explicitly saved WebP previews in a nullable private BLOB column; authenticated routes scope reads/writes/deletes to the owner. Other future entities remain unexposed until their phases.
 
 The Pose Lab uses a pinned official MediaPipe Tasks Vision runtime and Pose
-Landmarker Lite model. The one-time optional setup places runtime, WASM files,
+Landmarker Lite model. The one-time model setup places runtime, WASM files,
 model and checksums under `apps/web/public/pose-poc/assets/` (ignored by Git).
-The proof of concept remains accessible at `/pose-poc/index.html`. The storefront now exposes `/try-on` and `/try-on/history` for six dedicated garment assets. The image
-stays in browser memory. Geometry operates in image pixels, not centimetres.
+The proof of concept remains accessible at `/pose-poc/index.html`. The storefront now exposes `/try-on` and `/try-on/history` for six dedicated garment assets. The original image stays in browser memory; only a user-selected saved composite is persisted. Geometry operates in image pixels, not centimetres.
 CPU inference avoids relying on a dedicated GPU.
 
 ## Legacy inventory
@@ -56,14 +55,14 @@ The following Next.js routes currently redirect in `apps/web/src/proxy.ts`
 rather than exposing unfinished features. Keep them archived in place until
 the implementation phase reconnects them to the local persistence layer:
 
-| Routes / functions                                                | Why inactive                                  | Planned phase        |
-| ----------------------------------------------------------------- | --------------------------------------------- | -------------------- |
-| /admin, /dashboard, /brand, /developers                           | Legacy Supabase/Express auth, SaaS and portal | 7 (local admin only) |
-| /upload, /analysis, /try-on/history, /embed/tryon                 | Legacy cloud image/AI sessions                | 4                    |
-| /wardrobe, /wishlist                                              | Legacy API-backed state                       | 6                    |
-| /settings, /notifications, /onboarding                            | Legacy user API, email/quiz                   | 3/5/6                |
-| /orders/[id], /checkout/esewa, /checkout/khalti, /checkout/stripe | Legacy order and real-payment routes          | 6                    |
-| /auth/callback, /verify-email                                     | Legacy hosted authentication                  | 3 (local sessions)   |
+| Routes / functions                                                | Why inactive                                                     | Planned phase        |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------- |
+| /admin, /dashboard, /brand, /developers                           | Legacy Supabase/Express auth, SaaS and portal                    | 7 (local admin only) |
+| /upload, /analysis, /embed/tryon                                  | Legacy cloud image/AI sessions; superseded by local fitting room | Archived             |
+| /wardrobe, /wishlist                                              | Legacy API-backed state                                          | 6                    |
+| /settings, /notifications, /onboarding                            | Legacy user API, email/quiz                                      | 3/5/6                |
+| /orders/[id], /checkout/esewa, /checkout/khalti, /checkout/stripe | Legacy order and real-payment routes                             | 6                    |
+| /auth/callback, /verify-email                                     | Legacy hosted authentication                                     | 3 (local sessions)   |
 
 `apps/api` contains reusable Express routes, PostgreSQL Prisma models, test
 suites, payment and storage interfaces, and BullMQ workers. Unit tests use
@@ -90,7 +89,7 @@ the SDK/widget is not an active local feature.
 - Required legacy code-only CI: backend Prisma generation, TypeScript, unit tests,
   SDK/embed builds and Ruff/compile checks. No remote deploy is triggered.
 - Required CI browser acceptance includes real CPU MediaPipe inference after pinned
-  optional assets are downloaded, blank-image rejection and local shopping.
+  optional assets are downloaded, blank-image rejection, six garment overlays, local shopping, recovery and owned-preview persistence.
   Synthetic landmarks are used only in geometry unit tests.
 - Responsive Chromium storefront and payment/Style Match regression scripts
   exercise the supported local demo. Firefox and WebKit smoke tests cover

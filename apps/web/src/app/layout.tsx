@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "prashna.clo | Clothing that fits your life",
   description:
-    "Shop a locally powered Nepalese fashion catalogue with camera-assisted style recommendations.",
+    "Shop a local Nepali fashion catalogue with AI-assisted 2D virtual try-on and photo-based style matching.",
   keywords: ["virtual try-on", "AI fashion", "Nepal", "online shopping", "styling"],
   manifest: "/manifest.json",
   appleWebApp: {

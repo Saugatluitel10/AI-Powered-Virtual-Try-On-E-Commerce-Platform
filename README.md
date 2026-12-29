@@ -14,8 +14,8 @@ database; images are bundled locally and online payments are simulations.
   storefront, checkout and bilingual smoke checks. Physical Safari and phone
   hardware are separate manual checks.
 - Around 2 GB free disk space for dependencies.
-- Internet access only for the initial dependency install and optional MediaPipe
-  asset setup. No service subscription, API key, external database server, or GPU is required.
+- Internet access only for the initial dependency install and MediaPipe asset setup
+  (required for the fitting room; optional if you only demonstrate shopping). No service subscription, API key, external database server, or GPU is required.
 - Native SQLite adapter: install a C/C++ build toolchain (Xcode Command Line Tools,
   Linux build-essential, or Windows C++ build tools) if the prebuilt binary is unavailable.
 
@@ -36,15 +36,18 @@ pnpm --version
 
 pnpm install --frozen-lockfile
 pnpm db:setup
+pnpm pose:setup
+pnpm pose:check
 pnpm dev
 ```
 
 If Corepack is unavailable, install pnpm 11.9.0 using its official installation
 instructions. Open [http://localhost:3000](http://localhost:3000).
-No `.env` file or separate API service is required. `db:setup` generates the Prisma client, applies committed SQLite migrations and seeds the catalogue.
+No `.env` file or separate API service is required. The two pose commands prepare the real model and WASM for AI-assisted fitting; after this first setup the supported demo runs without an internet connection. `db:setup` generates the Prisma client, applies committed SQLite migrations and seeds the catalogue.
 For the production build:
 
 ```bash
+pnpm pose:check
 pnpm build
 pnpm --filter frontend start
 ```
@@ -105,7 +108,8 @@ the legacy PostgreSQL `DATABASE_URL`. No cloud services are invoked.
 - Same-account tabs refresh cart and stock; checkout protects the reviewed quote
   and rejects changes before creating an order.
 - Clearly labelled simulated Fonepay, eSewa, Khalti, card and Cash on Delivery.
-- Camera capture and JPEG, PNG, WebP upload in Style Match.
+- AI-assisted 2D virtual fitting room with real browser MediaPipe inference, six dedicated garment illustrations, manual alignment, before/after comparison and private history.
+- Camera still capture and bounded JPEG, PNG, WebP upload in Style Match and fitting room.
 - Local image colour analysis and explainable catalogue matching.
 - Responsive desktop, tablet and mobile experience.
 
@@ -145,8 +149,7 @@ internet and repeat once local setup is complete.
 
 The setup pins `@mediapipe/tasks-vision@0.10.21` and the version-1 float16
 Pose Landmarker Lite model, downloads them from the official distribution
-sources, and records asset hashes. `pnpm pose:check` checks those hashes
-without internet. Generated assets are not committed. Retain the runtime
+sources. `pnpm pose:check` verifies the fixed SHA-256 digests for the model, runtime bundle and both SIMD/non-SIMD WASM pairs, plus the installed manifest, without internet. Generated assets are not committed. Retain the runtime
 licence and review the [model documentation and attribution](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker)
 before redistributing model or runtime files. The Pose Lab does not estimate
 real-world measurements, fit clothes, or create photorealistic outputs.
@@ -175,25 +178,24 @@ pnpm dev
 
 Open the fitting room from the navigation or a supported product's **Try On**
 link. Upload a JPEG, PNG or WebP photograph (maximum 6 MB/20 megapixels;
-minimum 200 × 200); alternatively capture a still from the camera on localhost
+minimum 200 × 200, maximum 8192 pixels per side, aspect ratio no more than 8:1); alternatively capture a still from the camera on localhost
 or trusted HTTPS. Use a frontal, well-lit, single-person photo showing both
 shoulders and hips. See landmark analysis and compare before/after; use the
-alignment sliders if necessary. Six original transparent garment illustrations
+alignment sliders if necessary. The automatic placement also follows the projected hip centre. Save and Download always export the clean After view, even when the Before or Landmarks view is open. Six original transparent garment illustrations
 cover T-shirts, shirts, jackets, sweatshirts and two Nepali kurtas. Only those
 products expose Try On. The illustrations approximate the catalogue, not its
 exact fabric, physical measurements, or full outfit. Unlike generative garment
 replacement, this does not remove existing clothing, simulate drape, or
 guarantee fit. The optional foreground hand mask is a conservative approximation.
 
-After setup no internet is required for the pose model or the store. Photos
-and landmarks remain in memory. Explicit **Save preview locally** saves only
+After setup no internet is required for the pose model or the store. Original photos and landmarks remain in browser memory. Explicit **Save preview locally** saves only
 the rendered preview as a private, bounded WebP BLOB (up to 20 previews per
 account). The saved preview contains the customer's likeness; use only photos
 you have permission to use. Download or delete from **Try-on history**; account
 deletion also removes its active records, although backups may retain copies.
-Clear the input photo or leave the page to discard the unsaved preview.
+Clear the input photo or leave the page to discard the unsaved preview. Starting a new upload or camera attempt clears the previous preview. Camera streams stop on capture, cancellation, tab hiding, or navigation.
 Continuous video inference is intentionally not exposed; camera capture uses
-the same validated still-photo pipeline as upload. 
+the same validated still-photo pipeline as upload.
 
 Runtime: [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe)
 (Apache-2.0 project; preserve license/notice); pretrained model:
@@ -235,9 +237,8 @@ inference and responsive Chromium shopping acceptance. The Phase 1–2 review
 adds regression coverage for the remaining simulated payment options, checkout
 language-switch state, size selection and Style Match upload/camera capture.
 Phase 3 tests migrate and seed a temporary SQLite database, exercise authentication,
-permissions, data isolation, and restart persistence. The browser workflow
-also restarts the Next.js server against the same database.
-See the [review and demo checklist](docs/phase-1-2-review.md) and
+permissions, data isolation, and restart persistence. Phase 4 tests verify the asset manifest, anchor geometry, preview bounds, metadata stripping, quota, deletion and account separation. Browser checks exercise real inference, three sample photographs, missing-asset recovery, comparison, bilingual state, camera stills and restart persistence. The browser workflow restarts the Next.js server against the same database.
+See the [Phase 1–4 audit and demo checklist](docs/phase-1-4-review.md) and
 [GitHub Actions](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions)
 for results on the current revision.
 
@@ -276,15 +277,11 @@ pnpm --filter frontend exec next dev --port 3001
 | 7 — Local administration | Catalogue, inventory, order and user management                                          |
 | 8 — Final demo           | End-to-end acceptance, evaluation, project documentation and presentation                |
 
-Phases 1–3 are implemented on the local-demo path. Phase 4 adds a photo-first AI-assisted fitting room with passing automated real-model/browser acceptance (see the Phase 4 checklist and current CI). Perform physical-camera and visual checks on the actual demo machine. The final audit adds
-validated profile photos, synchronized shopping state, receipt access and
-Firefox/WebKit storefront smoke tests. Phases 5–8 are planned, not implemented features. The final demonstration
-must distinguish garment overlay from photorealistic try-on, and simulated
-payments from real payment integrations.
+Phases **1–4** are implemented on the local-demo path. Phase 4 has passed real-model browser acceptance, including three test photographs and all six garment assets ([merged Phase 4 CI](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions/runs/52448745227)). The follow-up audit adds regression coverage and usability/privacy improvements; consult its CI for the exact revision. Phases 5–8 are planned, not implemented features. The final demonstration must distinguish an illustrated 2D overlay from photorealistic try-on, and simulated payments from real payments. Physical webcam, visual fitting quality and human Nepali copy review remain demo-machine checks.
 
 ## Architecture / future phases
 
-Read the [Phase 1–3 quality review](docs/phase-1-3-review.md) for scope, regression checks and outstanding demo-machine checks.
+Read the [Phase 1–4 quality review](docs/phase-1-4-review.md) for current scope, regression checks and outstanding demo-machine checks. The [Phase 1–3 review](docs/phase-1-3-review.md) is historical.
 
 Read [docs/architecture.md](docs/architecture.md) for the current architecture,
 SQLite persistence, MediaPipe/Canvas strategy, and inventory of
@@ -300,6 +297,7 @@ remain available for reuse. Historical cloud configuration is in
   browser storage will not reset shopping data.
 - If camera permission is denied, use Upload Photo or enable permission on a
   localhost/trusted HTTPS origin.
-- If Pose Lab cannot load the model, run `pnpm pose:setup`, then `pnpm pose:check`.
+- If Pose Lab or fitting room cannot load the model, run `pnpm pose:setup`, then `pnpm pose:check` and reload. If a garment asset fails to load, select Retry.
+- For a reliable demo, use a well-lit single-person photo facing the camera, with shoulders and hips in frame. The fitting room does not estimate clothing sizes from photographs.
 - If optional cloud integrations fail, they are outside the supported local
   runtime. Do not add production credentials merely to run this demo.
