@@ -11,7 +11,7 @@ route handlers use Prisma 7.8 and SQLite.
 | Account              | bcrypt password hashes and opaque server sessions                                  | Phase 7: user administration              |
 | Product catalogue    | SQLite products, categories, variants and bundled local images                     | Phase 7: catalogue management             |
 | Cart and orders      | Account-owned SQLite cart/order/payment, transactional stock and simulated payment | Phase 6: expanded order workflows         |
-| Style Match          | Pixel colour analysis and deterministic product scoring                            | Phase 5: richer ranking and size guidance |
+| Style Match          | Central-image colour buckets, preference-based ranking, complementary items and stock-aware size guidance | Phase 8: evaluation                        |
 | Virtual fitting room | Local MediaPipe Pose Landmarker, Canvas, garment anchors and private previews      | Phase 8: demo evaluation                  |
 | Admin                | Role-guarded read-only overview at /local-admin; legacy routes redirected          | Phase 7: full CRUD                        |
 
@@ -20,10 +20,10 @@ route handlers use Prisma 7.8 and SQLite.
 ```
 Browser (Next.js UI)
   ├── Local MediaPipe/WASM + Canvas  → pose landmarks and 2D garment alignment
-  ├── Deterministic Style Match (size guidance is Phase 5)
+  ├── Deterministic Style Match and chart-based body-measurement guidance
   └── Same-origin API / server session
         └── SQLite (users, products, variants, carts, orders, payments,
-                     try-on sessions, wishlists, wardrobe, reviews)
+                     body profiles, size charts, try-on sessions, wishlists, wardrobe, reviews)
             + private local image storage
 ```
 

@@ -3,22 +3,19 @@
 import Image from "next/image";
 import { Camera, ImageUp, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  DEFAULT_PREFERENCES,
+  OCCASIONS,
+  rankProducts,
+  type Preferences,
+} from "@/lib/recommendations";
+import { useMatchReasons } from "@/components/catalog/CompleteLook";
 import { useCopy, useProductText } from "@/lib/storefront-i18n";
 import ProductCard from "@/components/catalog/ProductCard";
 import { imageDimensions, validDimensions } from "@/lib/try-on/image";
 import { useCatalogue } from "@/lib/catalogue-context";
-import {
-  analyzePixelSample,
-  recommendationReason,
-  recommendProducts,
-  resolveProductSection,
-  suggestSectionFromSource,
-  validatePhotoFile,
-  type SectionChoice,
-  type StyleAnalysis,
-} from "@/lib/style-matching";
+import { analyzePixelSample, validatePhotoFile, type StyleAnalysis } from "@/lib/style-matching";
 
-const OCCASIONS = ["casual", "formal", "streetwear", "outdoor"];
 const CAMERA_TIMEOUT_MS = 8_000;
 
 export default function StylistPage() {
@@ -32,17 +29,18 @@ export default function StylistPage() {
   const [cameraLoading, setCameraLoading] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [image, setImage] = useState("");
-  const [sourceName, setSourceName] = useState("");
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<StyleAnalysis | null>(null);
-  const [sectionChoice, setSectionChoice] = useState<SectionChoice>("auto");
-  const [occasion, setOccasion] = useState("casual");
+  const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const why = useMatchReasons();
+  const { section, occasion } = preferences;
+  const update = <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
+    setPreferences((p) => ({ ...p, [key]: value }));
 
-  const effectiveSection = analysis ? resolveProductSection(sectionChoice, analysis) : "unisex";
   const recommendations = useMemo(
-    () => (analysis ? recommendProducts(catalogue, analysis, sectionChoice, occasion) : []),
-    [catalogue, analysis, occasion, sectionChoice],
+    () => rankProducts(catalogue, preferences, analysis),
+    [catalogue, analysis, preferences],
   );
 
   function closeCamera() {
@@ -140,7 +138,6 @@ export default function StylistPage() {
     closeCamera();
     const operation = operationRef.current;
     setImage("");
-    setSourceName("");
     setError("");
     setAnalysis(null);
     setCameraLoading(true);
@@ -195,7 +192,6 @@ export default function StylistPage() {
     }
     context.drawImage(video, 0, 0);
     setImage(canvas.toDataURL("image/jpeg", 0.86));
-    setSourceName("camera-capture.jpg");
     setAnalysis(null);
     setError("");
     closeCamera();
@@ -208,7 +204,6 @@ export default function StylistPage() {
     closeCamera();
     const operation = operationRef.current;
     setImage("");
-    setSourceName("");
     setAnalysis(null);
     setError("");
     const validationError = validatePhotoFile(file);
@@ -231,7 +226,6 @@ export default function StylistPage() {
         if (!ctx) throw new Error("Canvas unavailable");
         ctx.drawImage(bitmap, 0, 0, preview.width, preview.height);
         setImage(preview.toDataURL("image/png"));
-        setSourceName(file.name);
       } finally {
         bitmap.close();
       }
@@ -249,7 +243,7 @@ export default function StylistPage() {
     setAnalyzing(true);
     setError("");
     try {
-      const result = await analyzeImage(image, occasion, sourceName);
+      const result = await analyzeImage(image);
       if (operation === operationRef.current) setAnalysis(result);
     } catch {
       if (operation === operationRef.current)
@@ -259,20 +253,21 @@ export default function StylistPage() {
     }
   }
 
-  const activeLabel = sectionLabel(effectiveSection).toLocaleLowerCase();
-
   return (
     <div className="clo-wrap max-w-[1180px] py-10 sm:py-14">
       <div className="max-w-3xl">
         <p className="text-xs font-bold uppercase text-[#b61f32]">
-          {t("AI-assisted, locally powered", "स्थानीय AI सहायतासहित")}
+          {t("Local style recommendations", "स्थानीय शैली सुझाव")}
         </p>
         <h1 className="mt-2 font-display text-4xl sm:text-5xl">
-          {t("Find clothes that work with your photo.", "तपाईंको फोटोसँग मिल्ने लुगा खोज्नुहोस्।")}
+          {t(
+            "Find clothes that match your preferences.",
+            "तपाईंको रोजाइसँग मिल्ने लुगा खोज्नुहोस्।",
+          )}
         </h1>
         <p className="mt-4 text-neutral-600">
           {t(
-            "Your image stays in this browser. Local colour analysis and catalogue matching produce recommendations without a paid AI service.",
+            "Your image is optional and stays in this browser. Local colour analysis and preference-based rules match the catalogue without external AI services.",
             "तपाईंको फोटो यही ब्राउजरमा रहन्छ। स्थानीय रङ विश्लेषण र संग्रह मिलानबाट सुझावहरू प्राप्त हुन्छन्।",
           )}
         </p>
@@ -366,7 +361,6 @@ export default function StylistPage() {
                   onClick={() => {
                     closeCamera();
                     setImage("");
-                    setSourceName("");
                     setAnalysis(null);
                   }}
                   className="flex flex-1 items-center justify-center gap-2 border border-black px-4 py-3 text-xs font-bold uppercase"
@@ -397,11 +391,11 @@ export default function StylistPage() {
           <label className="mt-6 block text-xs font-bold uppercase text-white/70">
             {t("Catalogue section", "संग्रह खण्ड")}
             <select
-              value={sectionChoice}
-              onChange={(event) => setSectionChoice(event.target.value as SectionChoice)}
+              value={section}
+              onChange={(event) => update("section", event.target.value)}
               className="mt-2 h-11 w-full border border-white/30 bg-[#20231f] px-3 text-sm text-white"
             >
-              <option value="auto">{t("Automatic suggestion", "स्वचालित सुझाव")}</option>
+              <option value="all">{t("All sections", "सबै खण्ड")}</option>
               <option value="mens">{t("Men", "पुरुष")}</option>
               <option value="womens">{t("Women", "महिला")}</option>
               <option value="unisex">{t("Unisex", "सबैका लागि")}</option>
@@ -411,17 +405,88 @@ export default function StylistPage() {
             {t("Occasion", "अवसर")}
             <select
               value={occasion}
-              onChange={(event) => setOccasion(event.target.value)}
+              onChange={(event) => update("occasion", event.target.value)}
               className="mt-2 h-11 w-full border border-white/30 bg-[#20231f] px-3 text-sm capitalize text-white"
             >
               {OCCASIONS.map((item) => (
                 <option key={item} value={item}>
-                  {p.value(item)}
+                  {item === "dashain"
+                    ? t("Dashain", "दशैं")
+                    : item === "tihar"
+                      ? t("Tihar", "तिहार")
+                      : item === "wedding"
+                        ? t("Wedding", "विवाह")
+                        : item === "traditional"
+                          ? t("Traditional", "परम्परागत")
+                          : p.value(item)}
                 </option>
               ))}
             </select>
           </label>
 
+          {(
+            [
+              [
+                "category",
+                t("Garment category", "पहिरन श्रेणी"),
+                [...new Set(catalogue.map((p) => p.garmentType).filter(Boolean))],
+              ],
+              [
+                "color",
+                t("Preferred colour", "रोजेको रङ"),
+                [...new Set(catalogue.map((p) => p.color))],
+              ],
+              [
+                "style",
+                t("Preferred style", "रोजेको शैली"),
+                ["casual", "formal", "streetwear", "outdoor"],
+              ],
+              [
+                "size",
+                t("Available size", "उपलब्ध साइज"),
+                [...new Set(catalogue.flatMap((p) => p.sizes))],
+              ],
+            ] as const
+          ).map(([key, label, options]) => (
+            <label key={key} className="mt-4 block text-xs font-bold uppercase text-white/70">
+              {label}
+              <select
+                value={preferences[key]}
+                onChange={(e) => update(key, e.target.value)}
+                className="mt-2 h-11 w-full border border-white/30 bg-[#20231f] px-3 text-sm text-white"
+              >
+                <option value="">{t("Any", "जुनसुकै")}</option>
+                {options.map(
+                  (v) =>
+                    v && (
+                      <option key={v} value={v}>
+                        {p.value(v)}
+                      </option>
+                    ),
+                )}
+              </select>
+            </label>
+          ))}
+          <label className="mt-4 block text-xs font-bold uppercase text-white/70">
+            {t("Maximum budget (NPR)", "अधिकतम बजेट (रु.)")}
+            <input
+              className="mt-2 h-11 w-full border border-white/30 bg-[#20231f] px-3 text-sm text-white"
+              type="number"
+              min="0"
+              step="1"
+              value={preferences.budget ?? ""}
+              onChange={(e) =>
+                update("budget", e.target.value === "" ? null : Math.max(0, Number(e.target.value)))
+              }
+            />
+          </label>
+          <button
+            type="button"
+            className="mt-4 text-sm underline"
+            onClick={() => setPreferences(DEFAULT_PREFERENCES)}
+          >
+            {t("Reset preferences", "प्राथमिकता रिसेट गर्नुहोस्")}
+          </button>
           {analysis && (
             <div className="mt-7 border-t border-white/20 pt-6">
               <p className="text-xs font-bold uppercase text-[#f08d98]">
@@ -430,31 +495,19 @@ export default function StylistPage() {
               <dl className="mt-3 space-y-2 text-sm">
                 <Result label={t("Dominant colour", "मुख्य रङ")} value={p.value(analysis.color)} />
                 <Result label={t("Overall tone", "समग्र टोन")} value={p.value(analysis.tone)} />
-                <Result label={t("Selected occasion", "छानिएको अवसर")} value={p.value(occasion)} />
-                <Result
-                  label={t("Suggested section", "सुझाइएको खण्ड")}
-                  value={p.value(analysis.suggestedSection)}
-                />
-                <Result
-                  label={t("Active section", "सक्रिय खण्ड")}
-                  value={p.value(effectiveSection)}
-                />
               </dl>
-              {sectionChoice === "auto" && analysis.sectionConfidence === "low" && (
-                <p className="mt-4 border border-white/20 bg-white/5 p-3 text-xs leading-relaxed text-white/80">
-                  {t(
-                    analysis.sectionReason +
-                      " Choose Men or Women above when you want that section specifically.",
-                    "भरपर्दो खण्डको संकेत भेटिएन। विशेष सुझावका लागि पुरुष वा महिला खण्ड छान्नुहोस्।",
-                  )}
-                </p>
-              )}
+              <p className="mt-3 text-xs">
+                {t(
+                  "Approximate central image colours only; background and lighting may affect the result. No gender, skin tone or body measurements inferred.",
+                  "फोटोको बीचको अनुमानित रङ मात्र; प्रकाश र पृष्ठभूमिले असर गर्न सक्छ। लिङ्ग, छालाको रङ वा शरीरको नाप अनुमान गरिँदैन।",
+                )}
+              </p>
             </div>
           )}
         </aside>
       </div>
 
-      {analysis && (
+      {
         <section className="mt-14" aria-live="polite">
           <p className="text-xs font-bold uppercase text-[#b61f32]">
             {t("Your recommendations", "तपाईंका सुझावहरू")}
@@ -464,34 +517,17 @@ export default function StylistPage() {
           </h2>
           <p className="mt-3 max-w-3xl text-sm text-neutral-600">
             {t(
-              "The photo has " +
-                analysis.tone +
-                ", " +
-                analysis.color +
-                " tones. Results are ranked for the " +
-                occasion +
-                " occasion and strictly limited to " +
-                activeLabel +
-                " catalogue products.",
-              "फोटोमा " +
-                p.value(analysis.color) +
-                " रङ छ। सुझाव " +
-                p.value(occasion) +
-                " अवसर र " +
-                p.value(effectiveSection) +
-                " खण्डका लागि छन्।",
+              "Your selected section, category, budget and size are strict filters. Occasion, preferred colour and style rank products; photo analysis is optional.",
+              "खण्ड, श्रेणी, बजेट र साइज फिल्टर हुन्। अवसर, रङ र शैलीले क्रम निर्धारण गर्छन्; फोटो वैकल्पिक हो।",
             )}
           </p>
           {recommendations.length ? (
             <div className="mt-7 grid grid-cols-2 gap-4 md:grid-cols-3">
-              {recommendations.map(({ product }) => (
+              {recommendations.map(({ product, reasons, score }) => (
                 <ProductCard
                   key={product.id}
                   product={product}
-                  reason={t(
-                    recommendationReason(product, analysis, occasion),
-                    "तपाईंको छनोट र फोटोको आधारमा मिलान गरिएको।",
-                  )}
+                  reason={why(reasons) + " · " + t("Match score", "मिलान अंक") + ": " + score}
                 />
               ))}
             </div>
@@ -504,16 +540,12 @@ export default function StylistPage() {
             </p>
           )}
         </section>
-      )}
+      }
     </div>
   );
 }
 
-async function analyzeImage(
-  source: string,
-  preferredStyle: string,
-  sourceName: string,
-): Promise<StyleAnalysis> {
+async function analyzeImage(source: string): Promise<StyleAnalysis> {
   const image = document.createElement("img");
   image.src = source;
   await image.decode();
@@ -523,14 +555,20 @@ async function analyzeImage(
   canvas.height = 40;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("Canvas unavailable");
-  context.drawImage(image, 0, 0, 40, 40);
+  // Sample the central region rather than the entire background. This is not segmentation.
+  context.drawImage(
+    image,
+    image.width * 0.2,
+    image.height * 0.2,
+    image.width * 0.6,
+    image.height * 0.6,
+    0,
+    0,
+    40,
+    40,
+  );
 
-  const pixelAnalysis = analyzePixelSample(context.getImageData(0, 0, 40, 40));
-  return {
-    ...pixelAnalysis,
-    style: preferredStyle,
-    ...suggestSectionFromSource(sourceName),
-  };
+  return analyzePixelSample(context.getImageData(0, 0, 40, 40));
 }
 
 function requestCamera(constraints: MediaStreamConstraints) {
@@ -559,12 +597,6 @@ function requestCamera(constraints: MediaStreamConstraints) {
       },
     );
   });
-}
-
-function sectionLabel(section: "mens" | "womens" | "unisex") {
-  if (section === "mens") return "Men";
-  if (section === "womens") return "Women";
-  return "Unisex";
 }
 
 function Result({ label, value }: { label: string; value: string }) {

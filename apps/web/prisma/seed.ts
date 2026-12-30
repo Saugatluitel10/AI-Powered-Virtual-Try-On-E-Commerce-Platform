@@ -1,5 +1,6 @@
 import { db } from "../src/lib/server/db";
 import { hashPassword } from "../src/lib/server/password";
+import { demoSizeChart } from "../src/lib/size-recommendation";
 import { DEMO_PRODUCTS } from "../src/data/demo-products";
 
 async function seed() {
@@ -21,11 +22,14 @@ async function seed() {
     };
     await db.product.upsert({ where: { id: product.id }, update: data, create: data });
     for (const size of sizes) {
+      const chart = demoSizeChart(size, product.gender, categoryId);
       const variant = await db.variant.upsert({
         where: { productId_size: { productId: product.id, size } },
-        create: { productId: product.id, size },
+        create: { productId: product.id, size, ...(chart ? { sizeChart: chart.ranges } : {}) },
         update: {},
       });
+      if (chart && variant.sizeChart === null)
+        await db.variant.update({ where: { id: variant.id }, data: { sizeChart: chart.ranges } });
       await db.inventory.upsert({
         where: { variantId: variant.id },
         create: { variantId: variant.id, quantity: 25 },

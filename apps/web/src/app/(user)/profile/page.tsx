@@ -1,4 +1,5 @@
 "use client";
+import { MeasurementEditor } from "@/components/catalog/FitGuidance";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, type FormEvent } from "react";
@@ -116,6 +117,7 @@ export default function ProfilePage() {
     <div className="clo-wrap max-w-4xl py-12">
       <p className="clo-kicker">{t("Your local account", "तपाईंको स्थानीय खाता")}</p>
       <h1 className="mt-3 font-display text-5xl">{t("Your profile", "तपाईंको प्रोफाइल")}</h1>
+      <MeasurementEditor />
       <p className="mt-3 text-sm text-neutral-600">
         {user.email} ·{" "}
         {user.role === "ADMIN" ? t("Administrator", "प्रशासक") : t("Customer", "ग्राहक")}

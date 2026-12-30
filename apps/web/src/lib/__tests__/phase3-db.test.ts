@@ -30,6 +30,7 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
   const cart = await import("../../app/api/cart/route");
   const orders = await import("../../app/api/orders/route");
   const profile = await import("../../app/api/profile/route");
+  const measurements = await import("../../app/api/profile/measurements/route");
   const password = await import("../../app/api/profile/password/route");
   const avatar = await import("../../app/api/profile/avatar/route");
   const admin = await import("../../app/api/admin/summary/route");
@@ -78,6 +79,11 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
         const response = await call(products.GET, "products");
         assert.equal(response.data.products.length, 34);
         assert.equal(response.data.products[0].id, "demo-1");
+        assert.ok(response.data.products[0].sizeChart.length > 0);
+        assert.equal(
+          response.data.products.find((p: { id: string }) => p.id === "demo-33").sizeChart.length,
+          0,
+        );
       },
     );
     await t.test("server registration normalizes address and prevents role injection", async () => {
@@ -116,6 +122,46 @@ test("Phase 3 local database migrations, authentication and isolation", async (t
         })
       ).cookie;
     });
+    await t.test(
+      "Phase 5 body measurements are validated, account isolated, persistent and removable",
+      async () => {
+        const path = "profile/measurements";
+        const data = { bustCm: 98, waistCm: 84, hipsCm: null };
+        assert.equal((await call(measurements.GET, path)).res.status, 401);
+        assert.equal(
+          (await call(measurements.PUT, path, "PUT", a, { ...data, waistCm: -1 })).res.status,
+          400,
+        );
+        assert.equal(
+          (await call(measurements.PUT, path, "PUT", a, { ...data, userId: "other" })).res.status,
+          400,
+        );
+        assert.equal(
+          (await call(measurements.PUT, path, "PUT", a, data, "https://other.example")).res.status,
+          403,
+        );
+        assert.equal((await call(measurements.PUT, path, "PUT", a, data)).res.status, 200);
+        assert.deepEqual((await call(measurements.GET, path, "GET", a)).data.measurements, data);
+        assert.equal((await call(measurements.GET, path, "GET", b)).data.measurements, null);
+        const aId = (await call(session.GET, "auth/session", "GET", a)).data.user.id;
+        assert.equal(
+          (await call(measurements.GET, path, "GET", b, undefined, "http://localhost:3000", aId))
+            .res.status,
+          409,
+        );
+        const reopened = createDatabase();
+        try {
+          assert.equal(
+            (await reopened.bodyProfile.findUnique({ where: { userId: aId } }))?.bustCm,
+            98,
+          );
+        } finally {
+          await reopened.$disconnect();
+        }
+        assert.equal((await call(measurements.DELETE, path, "DELETE", a)).res.status, 200);
+        assert.equal((await call(measurements.GET, path, "GET", a)).data.measurements, null);
+      },
+    );
     await t.test(
       "reject anonymous, wrong password, expired and cross-origin requests; enforce admin role",
       async () => {

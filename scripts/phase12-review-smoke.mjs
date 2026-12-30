@@ -111,7 +111,7 @@ try {
   await page.getByAltText("Selected for style analysis").waitFor();
   await page.getByLabel("Catalogue section").selectOption("mens");
   await page.getByRole("button", { name: "Analyze & match" }).click();
-  await page.getByRole("heading", { name: "Matched from the local catalogue" }).waitFor();
+  await page.getByText("Photo analysis", { exact: true }).waitFor();
   assert.ok((await page.locator("main article").count()) > 0);
   await page.locator("input[type=file]").setInputFiles({
     name: "corrupt.jpg",
@@ -120,15 +120,12 @@ try {
   });
   await page.getByRole("alert").filter({ hasText: "Choose a valid still photo" }).waitFor();
   assert.equal(await page.getByAltText("Selected for style analysis").count(), 0);
-  assert.equal(
-    await page.getByRole("heading", { name: "Matched from the local catalogue" }).count(),
-    0,
-  );
+  assert.equal(await page.getByText("Photo analysis", { exact: true }).count(), 0);
   await page.getByRole("button", { name: "Use camera" }).click();
   await page.getByRole("button", { name: "Capture photo" }).click();
   await page.getByAltText("Selected for style analysis").waitFor();
   await page.getByRole("button", { name: "Analyze & match" }).click();
-  await page.getByRole("heading", { name: "Matched from the local catalogue" }).waitFor();
+  await page.getByText("Photo analysis", { exact: true }).waitFor();
   assert.deepEqual(remote, []);
   assert.deepEqual(errors, []);
   console.log(

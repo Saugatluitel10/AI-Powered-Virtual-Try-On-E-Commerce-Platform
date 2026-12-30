@@ -1,3 +1,4 @@
+import type { SizeChartRow } from "@/lib/size-recommendation";
 export type GarmentType = "tops" | "bottoms" | "dresses" | "sets" | "accessories" | "outerwear";
 export type GenderType = "mens" | "womens" | "unisex" | "kids";
 
@@ -11,6 +12,7 @@ export interface ProductListItem {
   price: number;
   currency: string;
   sizes: string[];
+  sizeChart?: SizeChartRow[];
   gender: string | null;
   garmentType: string | null;
   isTryonEnabled: boolean;

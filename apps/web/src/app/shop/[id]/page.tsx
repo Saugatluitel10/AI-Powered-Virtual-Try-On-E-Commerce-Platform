@@ -8,6 +8,8 @@ import { garmentFor } from "@/lib/try-on/garments";
 import { useCatalogue } from "@/lib/catalogue-context";
 import { COLLECTIONS } from "@/data/collections";
 import { useCartStore } from "@/store/cartStore";
+import FitGuidance from "@/components/catalog/FitGuidance";
+import CompleteLook from "@/components/catalog/CompleteLook";
 import ProductCard from "@/components/catalog/ProductCard";
 import { EmptyState } from "@/components/ui/storefront";
 import { useLocalErrorText, useCopy, useProductText } from "@/lib/storefront-i18n";
@@ -111,6 +113,7 @@ export default function ProductPage() {
               ))}
             </div>
           </div>
+          <FitGuidance product={product} onChoose={setSize} />
           <button
             disabled={!selectedSize || busy}
             onClick={async () => {
@@ -155,7 +158,10 @@ export default function ProductPage() {
             {added ? t("Added to cart", "कार्टमा थपियो") : ""}
           </p>
           {product.isTryonEnabled && garmentFor(product.id) && (
-            <Link href={"/try-on?product=" + product.id} className="clo-btn clo-btn-outline mt-3 w-full">
+            <Link
+              href={"/try-on?product=" + product.id}
+              className="clo-btn clo-btn-outline mt-3 w-full"
+            >
               {t("Try On", "लगाएर हेर्नुहोस्")}
             </Link>
           )}
@@ -181,6 +187,7 @@ export default function ProductPage() {
           </div>
         </section>
       </div>
+      <CompleteLook product={product} />
       {related.length > 0 && (
         <section className="mt-16 border-t border-[#ded4c5] pt-9">
           <h2 className="mb-6 font-display text-3xl sm:text-4xl">
