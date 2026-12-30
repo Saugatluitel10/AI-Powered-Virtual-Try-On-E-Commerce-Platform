@@ -119,6 +119,15 @@ export default function ProductCard({
         <span className="sr-only" role="status">
           {added ? t("Added to cart", "कार्टमा थपियो") : ""}
         </span>
+        {reason && product.isTryonEnabled && (
+          <Link
+            href={"/try-on?product=" + product.id}
+            aria-label={t("Try on " + product.name, p.name(product) + " लगाएर हेर्नुहोस्")}
+            className="mt-3 block text-sm font-semibold text-[#9d1833] underline"
+          >
+            {t("Try On", "लगाएर हेर्नुहोस्")}
+          </Link>
+        )}
         {reason && (
           <p className="mt-3 border-t border-[#ded4c5] pt-3 text-xs leading-relaxed text-[#9d1833]">
             {reason}

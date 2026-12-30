@@ -86,6 +86,7 @@ model Variant {
   id        String     @id @default(uuid())
   productId String
   size      String
+  sizeChart Json?
   product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   inventory Inventory?
   cartItems CartItem[]

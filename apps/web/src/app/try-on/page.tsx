@@ -1,4 +1,6 @@
 "use client";
+import FitGuidance from "@/components/catalog/FitGuidance";
+import CompleteLook from "@/components/catalog/CompleteLook";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -557,6 +559,7 @@ export default function FittingRoom() {
                 )}
               </p>
             </div>
+            {selected && <FitGuidance product={selected} />}
             <fieldset
               disabled={!preview || saving}
               className="space-y-3 border-t border-[#ded4c5] pt-4"
@@ -671,6 +674,7 @@ export default function FittingRoom() {
           </aside>
         </div>
       )}
+      {selected && <CompleteLook product={selected} />}
     </div>
   );
 }

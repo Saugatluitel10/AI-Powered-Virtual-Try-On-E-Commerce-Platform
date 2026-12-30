@@ -110,7 +110,7 @@ the legacy PostgreSQL `DATABASE_URL`. No cloud services are invoked.
 - Clearly labelled simulated Fonepay, eSewa, Khalti, card and Cash on Delivery.
 - AI-assisted 2D virtual fitting room with real browser MediaPipe inference, six dedicated garment illustrations, manual alignment, before/after comparison and private history.
 - Camera still capture and bounded JPEG, PNG, WebP upload in Style Match and fitting room.
-- Local image colour analysis and explainable catalogue matching.
+- Local image colour analysis, preference-based style ranking, account-specific body measurements, size guidance and complementary-item suggestions.
 - Responsive desktop, tablet and mobile experience.
 
 No real transaction or delivery is processed. For the card option, use a
@@ -206,6 +206,33 @@ Original garment SVGs were authored for this project.
 See [Phase 4 technical/demo checklist](docs/phase-4-try-on.md) for tests,
 fixture attributions, and current verification status.
 
+## Phase 5 — Size and style recommendations
+
+Run `pnpm db:setup` after updating to apply the additive size-chart migration and
+backfill existing variants. Existing stock, accounts and passwords are retained.
+Open **Profile** to enter chest/bust, waist and hip measurements in centimetres.
+They are optional; save or delete them from your private local account. Guests can
+enter measurements temporarily in the product/fitting-room interface.
+Product-specific variant charts are **illustrative demo body-measurement ranges**,
+not manufacturer measurements. Fit guidance compares available charted sizes,
+explains each matching measurement and marks incomplete/tied results as tentative.
+If no available size matches, it does not invent a recommendation. A photograph
+never supplies body measurements.
+
+Open **Style Match** to choose catalogue section, garment type, occasion (including
+Dashain, Tihar, wedding and traditional), budget, colour, style and available size.
+Photos are optional; the browser uses colour buckets in the central image region,
+not garment segmentation or demographic inference. Explicit preferences take
+precedence over colour analysis. Recommendations show reasons and ranking points;
+the selected section, category, budget and size are strict filters. Colour, style
+and occasion are ranking signals. Preferences are session-local and never sent
+to an external service. **Complete the Look** ranks complementary garment
+categories and shared collections on product and try-on pages. Cards link to
+products, size selection/cart and eligible try-on. No model retraining or paid API
+is involved. The rules cannot establish physical fit or assemble a verified outfit.
+
+See [Phase 5 design and verification](docs/phase-5-recommendations.md).
+
 ## Verification commands
 
 ```bash
@@ -277,7 +304,7 @@ pnpm --filter frontend exec next dev --port 3001
 | 7 — Local administration | Catalogue, inventory, order and user management                                          |
 | 8 — Final demo           | End-to-end acceptance, evaluation, project documentation and presentation                |
 
-Phases **1–4** are implemented on the local-demo path. Phase 4 has passed real-model browser acceptance, including three test photographs and all six garment assets ([merged Phase 4 CI](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions/runs/52448745227)). The follow-up audit adds regression coverage and usability/privacy improvements; consult its CI for the exact revision. Phases 5–8 are planned, not implemented features. The final demonstration must distinguish an illustrated 2D overlay from photorealistic try-on, and simulated payments from real payments. Physical webcam, visual fitting quality and human Nepali copy review remain demo-machine checks.
+Phases **1–5** are implemented on the local-demo path. Phase 4 has passed real-model browser acceptance, including three test photographs and all six garment assets ([merged Phase 4 CI](https://github.com/Saugatluitel10/AI-Powered-Virtual-Try-On-E-Commerce-Platform/actions/runs/52448745227)). The follow-up audit adds regression coverage and usability/privacy improvements; consult its CI for the exact revision. Phases 6–8 are planned; see the Phase 5 verification notes for the current checks. The final demonstration must distinguish an illustrated 2D overlay from photorealistic try-on, and simulated payments from real payments. Physical webcam, visual fitting quality and human Nepali copy review remain demo-machine checks.
 
 ## Architecture / future phases
 
